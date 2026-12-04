@@ -12,4 +12,5 @@
 - 一项功能一个分支；动 schema 必须附带编号迁移。
 - 每个 AI 能力都必须有无模型降级路径；页面标注当前模式。
 - 合入前必须通过：`ruff check .`、`pyright app`、`pytest -q`、`scripts/verify.py`。
+- 每次更新必须同时更新网页端与桌面端：网页端部署到校内服务器（含迁移），桌面端升版本号、打 `v*` 标签、发布 Windows NSIS 与 macOS DMG；不允许只更新一端。
 - 课程汇报保持数据库视角；主线以 README 第一节「数据库设计」与 `docs/design.md` 为准。
