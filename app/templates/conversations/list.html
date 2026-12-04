@@ -36,6 +36,7 @@
     <span>标签</span>
     <select name="tag_id">
       <option value="">全部标签</option>
+      <option value="none" {% if tag_id == "none" %}selected{% endif %}>未打标签</option>
       {% for tag in tags %}
         <option value="{{ tag.id }}" {% if tag_id == tag.id | string %}selected{% endif %}>
           {{ tag.name }}（{{ tag.usage_count }}）
@@ -60,7 +61,7 @@
   <p>共 <b>{{ total }}</b> 个会话{% if rows %} · 本页 {{ rows | length }} 条{% endif %}</p>
   {% if q %}<span class="chip chip-seal">关键词：{{ q }}</span>{% endif %}
   {% if course_id %}<span class="chip">课程筛选已启用</span>{% endif %}
-  {% if tag_id %}<span class="chip">标签筛选已启用</span>{% endif %}
+  {% if tag_id %}<span class="chip">{{ '未打标签' if tag_id == 'none' else '标签筛选已启用' }}</span>{% endif %}
 </div>
 
 {% if rows %}

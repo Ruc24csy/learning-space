@@ -224,6 +224,7 @@ def list_conversations(
     q: str | None = None,
     course_id: str | None = None,
     tag_id: int | None = None,
+    untagged: bool = False,
     date_from: str | None = None,
     date_to: str | None = None,
     kind: str | None = None,
@@ -249,7 +250,9 @@ def list_conversations(
         clauses.append("v.course_id = %(course_id)s")
         params["course_id"] = int(course_id)
 
-    if tag_id:
+    if untagged:
+        clauses.append("NOT EXISTS (SELECT 1 FROM app.conversation_tags ct WHERE ct.conversation_id = v.id)")
+    elif tag_id:
         clauses.append(
             "EXISTS (SELECT 1 FROM app.conversation_tags ct "
             "WHERE ct.conversation_id = v.id AND ct.tag_id = %(tag_id)s)"
@@ -500,7 +503,7 @@ def list_conversations(
         "rows": rows,
         "q": q or "",
         "course_id": course_id or "",
-        "tag_id": tag_id or "",
+        "tag_id": "none" if untagged else tag_id or "",
         "date_from": date_from or "",
         "date_to": date_to or "",
         "kind": kind or "",

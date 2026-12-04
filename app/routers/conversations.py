@@ -44,6 +44,7 @@ def conversation_list(
         q=params.get("q"),
         course_id=params.get("course_id"),
         tag_id=_to_int(params.get("tag_id")),
+        untagged=params.get("tag_id") == "none",
         date_from=params.get("date_from"),
         date_to=params.get("date_to"),
         kind=params.get("kind"),

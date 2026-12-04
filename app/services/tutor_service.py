@@ -427,10 +427,16 @@ def offline_theory(context: dict, question: str) -> str:
     return "\n".join(lines)
 
 
+def _quiz_evidence(context: dict) -> list[dict]:
+    snippets = [s for s in context["snippets"] if s["sender"] == "assistant" and s["content"].strip()]
+    if not snippets:
+        raise ValidationError("缺少参考资料，请先导入相关课程问答，再开始练习。")
+    return snippets
+
+
 def offline_question(tag: dict, context: dict) -> dict:
     name = tag["name"]
-    snippets = [item for item in context["snippets"] if item["sender"] == "assistant"]
-    reference = snippets[0]["content"] if snippets else f"课程笔记中没有「{name}」的现成答案。"
+    reference = _quiz_evidence(context)[0]["content"]
     score = tag.get("score")
     if score is not None and score >= 7:
         question = (
@@ -456,10 +462,34 @@ def _bigrams(text: str) -> set[str]:
     return grams
 
 
+def _grading_terms(text: str) -> str:
+    for phrase, canonical in (
+        ("降低", "减少"), ("减轻", "减少"), ("相互", "互相"), ("等待", "阻塞"),
+        ("能够", "可以"), ("无法", "不能"), ("不能", "不可以"),
+    ):
+        text = text.replace(phrase, canonical)
+    return text
+
+
+def _opposite_claim(answer: str, reference: str) -> bool:
+    # Only flag close clause matches whose polarity changes.
+    for left in re.split(r"[，。；、,;]", _grading_terms(answer)):
+        for right in re.split(r"[，。；、,;]", _grading_terms(reference)):
+            if ("不" in left) == ("不" in right):
+                continue
+            a = _bigrams(left.replace("不", ""))
+            b = _bigrams(right.replace("不", ""))
+            if len(a & b) >= 3 and len(a & b) / len(a | b) >= 0.65:
+                return True
+    return False
+
+
 def offline_score(answer: str, reference: str, key_points: list[str]) -> tuple[int, str]:
     answer_text = " ".join((answer or "").split())
-    answer_grams = _bigrams(answer_text)
-    reference_grams = _bigrams(reference)
+    if _opposite_claim(answer_text, reference):
+        return 2, "离线规则评分：回答中的否定表述与参考结论冲突，请核对。"
+    answer_grams = _bigrams(_grading_terms(answer_text))
+    reference_grams = _bigrams(_grading_terms(reference))
     coverage = (
         len(answer_grams & reference_grams) / max(1, len(reference_grams))
         if reference_grams
@@ -468,11 +498,14 @@ def offline_score(answer: str, reference: str, key_points: list[str]) -> tuple[i
 
     matched_points = 0
     for point in key_points:
-        point_grams = _bigrams(point)
+        point_grams = _bigrams(_grading_terms(point))
         if point_grams and len(answer_grams & point_grams) / len(point_grams) >= 0.3:
             matched_points += 1
     point_ratio = matched_points / len(key_points) if key_points else 0.0
     blended = 0.6 * coverage + 0.4 * point_ratio
+
+    if len(answer_text) >= 20 and blended < 0.035:
+        raise ValidationError("离线规则无法可靠判断这段回答。请对照参考术语重新作答或启用模型评分；本次未更新掌握度。")
 
     raw = 1 + 9 * min(1.0, blended * 1.6)
     if len(answer_text) < 10:
@@ -591,6 +624,7 @@ async def create_session(
     tag = None
     if session_mode == QUIZ:
         tag = _pick_knowledge_point(conn, user["id"], course_id, knowledge_point_id)
+        _quiz_evidence(build_context(conn, user["id"], course_id, knowledge_point_id=tag["id"]))
 
     title = (
         f"出题练习 · {course['code']} · {tag['name']}"
@@ -705,6 +739,7 @@ async def ask_question(
         raise ValidationError("请先回答当前题目，再生成下一题")
     tag = _pick_knowledge_point(conn, user["id"], session["course_id"], knowledge_point_id)
     context = build_context(conn, user["id"], session["course_id"], knowledge_point_id=tag["id"])
+    _quiz_evidence(context)
     config = ai_settings_service.get_config(conn)
     use_llm = enabled(conn)
     # 调用模型前提交只读事务；否则请求会在等待模型时占着连接/事务。
@@ -809,6 +844,8 @@ async def answer_question(
         raise NotFoundError("题目不存在，或不属于当前账号")
     if conversation_id is not None and row["conversation_id"] != conversation_id:
         raise NotFoundError("题目不属于当前会话")
+    if row["reference_answer"] == f"课程笔记中没有「{row['tag_name']}」的现成答案。":
+        raise ValidationError("旧题缺少参考资料，请先补充资料并重新开始练习。")
     if row["score"] is not None:
         raise ConflictError("这道题已经评过分，请开始下一题")
 

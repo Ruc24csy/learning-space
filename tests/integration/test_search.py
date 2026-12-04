@@ -231,3 +231,16 @@ def test_global_search_empty_query_returns_empty_groups(conn, base):
     assert data["annotations"] == []
     assert data["courses"] == []
     assert data["tags"] == []
+
+
+def test_course_untagged_filter(conn, base):
+    from app.services.conversation_service import list_conversations
+
+    uid = base["users"]["alice"]
+    course = str(base["courses"]["DB"])
+    assert list_conversations(conn, uid, course_id=course)["total"] == 1
+    assert list_conversations(conn, uid, course_id=course, untagged=True)["total"] == 0
+    conn.execute("DELETE FROM app.conversation_tags WHERE conversation_id=%s",
+                 (base["conversations"]["db-1"],))
+    result = list_conversations(conn, uid, course_id=course, untagged=True)
+    assert result["total"] == 1 and result["tag_id"] == "none"

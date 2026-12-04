@@ -88,3 +88,24 @@ def test_mastery_summary():
     assert summary["weakest"]["name"] == "A"
     assert summary["strongest"]["name"] == "C"
     assert tutor_service.mastery_summary([])["average"] is None
+
+
+def test_empty_quiz_and_opposite_claim():
+    from app.errors import ValidationError
+
+    with pytest.raises(ValidationError, match="缺少参考资料"):
+        tutor_service.offline_question({"name": "MVCC"}, {"snippets": []})
+    ref = "快照读可以减少读写互相阻塞，并提供一致性视图。"
+    wrong = "快照读不可以减少读写互相阻塞，也不提供一致性视图。"
+    paraphrase = "快照读能够降低读写相互等待，并提供一致性视图。"
+    assert tutor_service.offline_score(wrong, ref, [ref])[0] <= 3
+    assert tutor_service.offline_score(paraphrase, ref, [ref])[0] >= 8
+
+
+def test_offline_score_abstains_for_long_unmatched_paraphrase():
+    from app.errors import ValidationError
+
+    ref = "快照读可以减少读写互相阻塞，并提供一致性视图。"
+    paraphrase = "读者按事务开始时可见的数据版本取值，通常无需等待写者释放行锁。"
+    with pytest.raises(ValidationError, match="未更新掌握度"):
+        tutor_service.offline_score(paraphrase, ref, [ref])
