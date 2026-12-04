@@ -285,12 +285,12 @@ CI（`.github/workflows/desktop.yml`，仅 `workflow_dispatch` 与 `v*` 触发�
 `config.json` 新增两个字段（老配置无需手动改）：
 
 ```json
-{ "space": "local", "server_url": "http://10.46.234.198:8000" }
+{ "space": "local", "server_url": "http://10.47.242.126:8000" }
 ```
 
 - `space` 缺失（0.9.0 及更早的配置）按 `local` 处理，升级后不会突然弹选择页；
 - `space` 显式为 `null` 表示还没选过，重启仍显示选择页；
-- 也可以命令行直接指定：`learning-space-desktop.exe --server http://10.46.234.198:8000` 或 `--local`。
+- 也可以命令行直接指定：`learning-space-desktop.exe --server http://10.47.242.126:8000` 或 `--local`。
 
 实现入口：`desktop/src-tauri/src/lib.rs` 的 `set_space` / `show_space_window` / `stop_local_services`，选择页是 `desktop/ui/space.html`；本地皮肤是 `app/static/local-space.css`，仅在 `LS_DESKTOP_MODE=1` 时加载（服务器空间仍用 `neo.css`）。
 

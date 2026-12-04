@@ -66,7 +66,7 @@ impl Default for DesktopConfig {
 pub fn normalize_server_url(raw: &str) -> Result<String, String> {
     let value = raw.trim().trim_end_matches('/').to_string();
     if value.is_empty() {
-        return Err("请填写服务器地址，例如 http://10.46.234.198:8000".to_string());
+        return Err("请填写服务器地址，例如 http://10.47.242.126:8000".to_string());
     }
     if value.len() > 300 {
         return Err("地址太长，请检查是否粘贴了多余内容".to_string());
@@ -80,7 +80,7 @@ pub fn normalize_server_url(raw: &str) -> Result<String, String> {
     }
     let rest = &value[value.find("://").map(|index| index + 3).unwrap_or(0)..];
     if rest.is_empty() || rest.starts_with('/') {
-        return Err("地址缺少主机名，例如 http://10.46.234.198:8000".to_string());
+        return Err("地址缺少主机名，例如 http://10.47.242.126:8000".to_string());
     }
     if rest.contains('@') {
         return Err("请不要在地址里写账号或密码".to_string());
@@ -219,8 +219,8 @@ mod tests {
     #[test]
     fn server_url_normalizes_lan_address() {
         assert_eq!(
-            normalize_server_url(" http://10.46.234.198:8000/ ").unwrap(),
-            "http://10.46.234.198:8000"
+            normalize_server_url(" http://10.47.242.126:8000/ ").unwrap(),
+            "http://10.47.242.126:8000"
         );
         assert_eq!(
             normalize_server_url("https://example.edu/ls").unwrap(),
@@ -232,7 +232,7 @@ mod tests {
     fn server_url_rejects_non_http_schemes() {
         for value in [
             "",
-            "10.46.234.198:8000",
+            "10.47.242.126:8000",
             "ftp://example.edu",
             "file:///tmp/x",
         ] {

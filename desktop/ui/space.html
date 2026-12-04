@@ -60,7 +60,7 @@
               inputmode="url"
               autocomplete="off"
               spellcheck="false"
-              placeholder="http://10.46.234.198:8000"
+              placeholder="http://10.47.242.126:8000"
             />
           </label>
           <p class="space-error" id="error" role="alert" hidden></p>
@@ -70,7 +70,7 @@
 
       <p class="space-note">
         本地空间和服务器空间的数据不会自动合并；需要搬运时请分别在两边导入。
-        服务器地址由课程管理员提供，例如 <code>http://10.46.234.198:8000</code>。
+        服务器地址由课程管理员提供，例如 <code>http://10.47.242.126:8000</code>。
       </p>
 
       <div class="space-foot">
@@ -165,7 +165,7 @@
         clearError();
         const url = urlInput.value.trim();
         if (!url) {
-          showError("请填写服务器地址，例如 http://10.46.234.198:8000");
+          showError("请填写服务器地址，例如 http://10.47.242.126:8000");
           urlInput.focus();
           return;
         }
