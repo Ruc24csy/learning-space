@@ -303,25 +303,32 @@ systemctl status learning-space.service
 ```bash
 cd /opt/learning-space
 
+# 所有命令都带覆盖文件，否则会丢失 /accounts 挂载与 SHOW_DEMO_ACCOUNTS
+COMPOSE="docker compose -f docker-compose.yml -f deploy/docker-compose.lan.yml"
+
 # 1) 先备份（失败就停在这里）
 sh deploy/backup.sh
 
-# 2) 看有哪些待执行迁移
-docker compose exec -T app python scripts/migrate.py --database learning_space --check
+# 2) 拉新代码 / 换部署包
+git fetch origin && git merge --ff-only origin/main
 
-# 3) 应用迁移
-docker compose exec -T app python scripts/migrate.py --database learning_space
+# 3) 先重建镜像：新迁移文件必须进入镜像，后面的 migrate 才能看到
+$COMPOSE build app
 
-# 4) 拉新代码 / 换部署包后重建镜像
-docker compose up -d --build
+# 4) 用新镜像检查并应用迁移；服务器没有 _test 库，必须指定主库
+$COMPOSE run --rm -T app python scripts/migrate.py --database learning_space --check
+$COMPOSE run --rm -T app python scripts/migrate.py --database learning_space
 
-# 5) 验收
+# 5) 启动新容器并验收
+$COMPOSE up -d
 curl -s http://127.0.0.1:8000/healthz
-docker compose logs --tail=50 app
+$COMPOSE logs --tail=50 app
 ```
 
 说明：
 
+- **迁移必须在重建镜像之后执行**。`migrate.py` 读取的是容器内的 `sql/migrations/`；
+  旧镜像看不到新迁移，先跑迁移会显示“已是最新”。
 - `scripts/migrate.py` 默认目标库是 `learning_space` **和** `learning_space_test`；服务器上只初始化了主库，
   所以务必带 `--database learning_space`，否则会因测试库不存在而报错。
 - 迁移记录在 `meta.schema_migrations`（`000_baseline` + `NNN_xxx`）。`--check` 有输出时退出码为 1，可直接用于脚本判断。

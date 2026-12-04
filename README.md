@@ -200,7 +200,7 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 - **桌面个人模式（双空间）**：Tauri v2 安装包（Windows NSIS / macOS DMG），内置裁剪版 PostgreSQL 16 与 PyInstaller sidecar。首次启动先选空间：
   - **本地空间**：数据只在本机、离线可用，界面是「本地书房」：纸面、宋体标题、细线分区、手写便签与朱印，暖光缓慢移动；
   - **服务器空间**：直接打开课程服务器地址，功能与网页端完全一致，身份和课程数据都在服务器上。
-  两个空间各自登录、互不影响，本地数据不会自动上传；托盘菜单「切换空间…」可随时切换。见 [`docs/desktop-packaging.md`](docs/desktop-packaging.md)。
+  两个空间各自登录、互不影响，本地数据不会自动上传；托盘菜单「切换空间…」可随时切换。最新安装包见 [GitHub Releases](https://github.com/ycl-berserk/2026Database/releases/latest)，打包细节见 [`docs/desktop-packaging.md`](docs/desktop-packaging.md)。
 
 > 边界：AI 能力全部可降级（无 Key 时按钮隐藏或走离线规则，页面标注当前模式）；向量能力默认关闭，未配置 `EMBEDDING_API_KEY` 时检索完全在本地数据库内完成。
 

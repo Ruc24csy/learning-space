@@ -302,12 +302,12 @@ CI（`.github/workflows/desktop.yml`，仅 `workflow_dispatch` 与 `v*` 触发�
 
 | 项目 | 预算 | 当前实测 | 判断 |
 | --- | --- | --- | --- |
-| Windows 安装包 | ≤120 MB | **38.1 MiB**（NSIS，x64，0.11.1） | 通过 |
+| Windows 安装包 | ≤120 MB | **38.1 MiB**（NSIS，x64，0.12.0） | 通过 |
 | Windows 安装后 | ≤350 MB | 约 115 MiB（资源 105.8 MiB + 主程序约 9.6 MiB） | 通过 |
-| macOS DMG | ≤150 MB | **58.1 MiB**（DMG，arm64，0.11.1） | 通过 |
-| 首次启动 | 可接受 | 构建内 `--smoke` Windows 7.9 s / macOS 5.3 s | 通过 |
+| macOS DMG | ≤150 MB | **57.8 MiB**（DMG，arm64，0.12.0） | 通过 |
+| 首次启动 | 可接受 | 构建内 `--smoke` Windows 8.0 s / macOS 3.7 s | 通过 |
 
-安装包体积与构建内 `--smoke` 耗时来自 0.11.1 的 Windows / macOS CI 构建（2026-12-02）；安装后首次启动
+安装包体积与构建内 `--smoke` 耗时来自 0.12.0 的 Windows / macOS CI 构建（2026-12-04）；安装后首次启动
 与热启动数据来自本机 Windows 11 x64 安装实测（2026-10-29，0.2.0，流程未变）。安装到含中文的目录、
 数据目录也使用中文路径时，`--smoke` 同样通过；`initdb` 前会为两者建立 `subst` 盘符。
 
@@ -428,3 +428,10 @@ NSIS 38.1 MiB（SHA-256 `fc372095…acd9c`）、DMG 58.1 MiB（`0c13e0e0…ad16e
 体积报告与 `SHA256SUMS.txt` 一并上传。构建内 smoke：Windows 7.9 s、macOS 5.3 s。
 本版修复出题练习把 `source` 插入留在外层事务、调用模型期间持锁导致整站卡死的问题；
 模型调用前提交只读事务，连接池增加 5 秒 `lock_timeout`。无新迁移、无新视图。
+
+2026-12-04 发布 [v0.12.0](https://github.com/ycl-berserk/2026Database/releases/tag/v0.12.0)：
+NSIS 38.1 MiB（SHA-256 `d1f0ccc4…059cfa`）、DMG 57.8 MiB（`36a11a5a…8076ca`），
+体积报告与 `SHA256SUMS.txt` 一并上传。构建内 smoke：Windows 8.0 s、macOS 3.7 s。
+本版新增课程资料：按大纲录入教材、把 AI 回答存为课程资料、答疑可向 Crossref 主动联网补充；
+同时修复空资料出题、离线反义评分与「待整理」筛选。0.11.1 → 0.12.0 会执行迁移 016，
+首次启动自动备份；服务器端已同步部署同一版本。
