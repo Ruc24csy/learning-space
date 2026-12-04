@@ -5,7 +5,7 @@ from fastapi.responses import RedirectResponse
 
 from ..auth import require_learner, require_user, verify_csrf
 from ..db import get_conn
-from ..services import course_service, tutor_service
+from ..services import course_service, material_service, tutor_service
 from ..web import add_flash, form_text, render
 
 router = APIRouter(prefix="/courses")
@@ -53,6 +53,7 @@ def course_detail(
         "courses/detail.html",
         **data,
         candidates=candidates,
+        materials=material_service.list_materials(conn,course_id),
         mastery=mastery,
         mastery_summary=tutor_service.mastery_summary(mastery),
         knowledge_points=tutor_service.knowledge_points(conn, user["id"], course_id),
@@ -136,4 +137,14 @@ async def member_remove(
     verify_csrf(request, form_text(form, "csrf_token"))
     course_service.remove_member(conn, course_id, member_id, user)
     add_flash(request, "成员已移除", "success")
+    return RedirectResponse(f"/courses/{course_id}", status_code=303)
+
+
+@router.post("/{course_id}/materials/book")
+async def course_book(course_id: int, request: Request, user=Depends(require_user), conn=Depends(get_conn)):
+    _require_student(user)
+    form = await request.form()
+    verify_csrf(request, form_text(form, "csrf_token"))
+    material_service.add_book(conn, course_id, user, form_text(form,"title") or "",
+                              form_text(form,"citation") or "", form_text(form,"excerpt") or "")
     return RedirectResponse(f"/courses/{course_id}", status_code=303)

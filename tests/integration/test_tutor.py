@@ -50,6 +50,28 @@ def _login(client: TestClient) -> None:
     assert response.status_code == 303
 
 
+def test_book_form_and_answer_page(client,base,tutor_off):
+    _login(client)
+    course_id = base["courses"]["DB"]
+    url = f"/courses/{course_id}"
+    html = client.get(url).text
+    token = re.search(r'name="csrf-token" content="([^"]+)"', html)
+    assert token
+    data = {"csrf_token":token.group(1), "title":"数据库教材","citation":"微人大课程大纲 · 第2版 · 第3章",
+            "excerpt":"事务具有原子性。"}
+    assert client.post(url+"/materials/book",data=data).status_code == 200
+    assert "数据库教材" in client.get(url).text
+    session = client.post("/tutor/session",data={"csrf_token":token.group(1),"course_id":course_id,"mode":"theory"},follow_redirects=False)
+    path=session.headers["location"]
+    result=client.post(path+"/message",data={"csrf_token":token.group(1),"content":"事务是什么？"})
+    assert result.status_code==200
+    action=re.search(r'action="(/tutor/\d+/materials/\d+)"',result.text)
+    assert action
+    assert client.post(action.group(1),data={"csrf_token":token.group(1),"point":base["knowledge_point"]}).status_code==200
+    detail=client.get(url)
+    assert detail.status_code==200 and "查看原问答" in detail.text
+
+
 def test_tutor_redirects_to_course_and_creates_sessions(client, base, tutor_off):
     _login(client)
 

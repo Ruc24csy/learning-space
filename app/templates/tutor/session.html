@@ -24,13 +24,22 @@
 
   <div class="chat-log" aria-live="polite">
     {% for message in messages %}
-      <article class="chat-msg chat-{{ message.sender }}">
+      <article id="answer-{{ message.id }}" class="chat-msg chat-{{ message.sender }}">
         <div class="chat-meta">
           {% if message.sender == 'user' %}我{% elif message.sender == 'assistant' %}AI{% else %}系统{% endif %}
           {% if message.knowledge_point %} · {{ message.knowledge_point }}{% endif %}
           {% if message.score is not none %} · 得分 {{ message.score }}/10{% endif %}
         </div>
         <div class="chat-body md">{{ message.content | md }}</div>
+        {% if can_save and session.mode == 'theory' and message.sender == 'assistant' and not loop.first and message.can_save_as_reference %}
+        <form method="post" action="/tutor/{{ session.id }}/materials/{{ message.id }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>关联知识点<select name="point"><option value="">通用资料</option>
+            {% for point in knowledge_points %}<option value="{{ point.id }}">{{ point.name }}</option>{% endfor %}
+          </select></label>
+          <button class="btn btn-sm" type="submit">存为课程资料（课程内可见）</button>
+        </form>
+        {% endif %}
       </article>
     {% endfor %}
   </div>
@@ -45,7 +54,8 @@
       </label>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">发送</button>
-        <span class="muted hint">上下文来自该课程已导入的对话，AI 学习会话不计入；离线模式下返回检索片段。</span>
+        {% if ai_enabled %}<button class="btn" type="submit" name="sources" value="web">联网补充（向 Crossref 发送当前问题）</button>{% endif %}
+        <span class="muted hint">优先使用课程对话、已保存问答和教材摘录。</span>
       </div>
     </form>
   {% elif pending %}

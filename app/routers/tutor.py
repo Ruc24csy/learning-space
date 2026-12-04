@@ -88,7 +88,8 @@ async def tutor_message(
     form = await request.form()
     verify_csrf(request, form_text(form, "csrf_token"))
     result = await tutor_service.send_theory_message(
-        conn, user, conversation_id, str(form_text(form, "content") or "")
+        conn, user, conversation_id, str(form_text(form, "content") or ""),
+        search_web=form_text(form,"sources") == "web",
     )
     add_flash(request, f"已生成回答（{result['mode']}）", "success")
     return RedirectResponse(f"/tutor/{conversation_id}", status_code=303)
@@ -143,3 +144,14 @@ async def tutor_answer(
         "success" if result["score"] >= 6 else "info",
     )
     return RedirectResponse(f"/tutor/{conversation_id}", status_code=303)
+
+
+@router.post("/{conversation_id}/materials/{message_id}")
+async def save_material(conversation_id: int, message_id: int, request: Request,
+                        user=Depends(require_user), conn=Depends(get_conn)):
+    _require_student(user)
+    form = await request.form()
+    verify_csrf(request, form_text(form, "csrf_token"))
+    tutor_service.save_material(conn,user,conversation_id,message_id,_to_int(form_text(form,"point")))
+    add_flash(request,"回答已存为课程资料","success")
+    return RedirectResponse(f"/tutor/{conversation_id}",status_code=303)
