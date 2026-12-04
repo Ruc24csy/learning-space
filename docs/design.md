@@ -47,7 +47,7 @@ Mermaid 版本见 [er.mmd](er.mmd)，便于在支持 Mermaid 的编辑器中查�
 
 ## 3. 关系模式
 
-27 张表全部位于 `app` schema（12 张基线表 + 迁移新增的 `review_logs`、`api_tokens`、`tag_edges`、`audit_log`、`user_onboarding`、`knowledge_mastery`、`quiz_attempts`、`ai_settings`）。迁移 008 只为观测页条件安装 `pg_stat_statements` 并授权，不新增表；迁移 010 只记录新手指南的收起/重新开始状态，四步进度仍按业务表实时计算；迁移 013 增加会话分类与掌握度、答题记录；迁移 014 增加部署级 AI 供应商配置。
+28 张表全部位于 `app` schema（12 张基线表 + 迁移新增的 `review_logs`、`api_tokens`、`tag_edges`、`audit_log`、`user_onboarding`、`knowledge_mastery`、`quiz_attempts`、`ai_settings`、`course_materials` 等）。迁移 008 只为观测页条件安装 `pg_stat_statements` 并授权，不新增表；迁移 010 只记录新手指南的收起/重新开始状态，四步进度仍按业务表实时计算；迁移 013 增加会话分类与掌握度、答题记录；迁移 014 增加部署级 AI 供应商配置；迁移 016 增加课程教材与已保存问答资料。
 
 ### 3.1 用户 `users`
 
@@ -386,6 +386,23 @@ Mermaid 版本见 [er.mmd](er.mmd)，便于在支持 Mermaid 的编辑器中查�
 
 `annotations` 增加 `group_id`（FK → study_groups）与 `parent_id`（自引用）。触发器 `check_annotation_group` 校验：作者是组员、消息所在会话已共享给该组、回复必须同一条消息且同组；私密批注不能被他人回复。
 
+### 3.26 课程资料 `course_materials`（迁移 016）
+
+| 列 | 类型 | 约束 |
+| --- | --- | --- |
+| id | bigint | PK |
+| course_id | bigint | NOT NULL，FK → courses(id) ON DELETE CASCADE |
+| kind | text | `textbook` / `answer` |
+| title | text | NOT NULL |
+| citation | text | 默认空串；书目、作者、版次与页码 |
+| excerpt | text | 默认空串；教材正文或 AI 回答正文 |
+| question | text | 默认空串；`answer` 类型保存对应提问 |
+| source_message_id | bigint | UNIQUE，FK → messages(id) ON DELETE SET NULL；同一条回答只能入库一次 |
+| knowledge_point_id | bigint | FK → knowledge_points(id) ON DELETE SET NULL |
+| created_by | bigint | FK → users(id) ON DELETE SET NULL |
+
+索引 `course_materials_course_idx(course_id, id DESC)` 服务课程资料列表。写入由应用层校验课程 `editor` 角色；理论答疑检索时只读取 `app.can_read_course(course_id, user_id)` 为真的行，因此课程成员共享教材与已保存问答，群组共享课程也同样生效。回答入库使用 `ON CONFLICT (source_message_id) DO NOTHING` 保证幂等。
+
 ## 4. 范式分析
 
 ### 4.1 第一范式（1NF）
@@ -711,5 +728,5 @@ v1 的基线结构保存在 `sql/schema.sql`。v2 起所有结构变更以编号
 - `000_baseline` 表示 `schema.sql` 已应用，它不对应迁移文件；旧库首次执行迁移时自动补记。
 - 每个迁移在单独事务中执行，失败整体回滚且不写版本记录。
 - 初始化顺序为 `schema.sql → migrations → views.sql → roles.sql`，保证 `t2s` 视图始终基于最新结构创建。
-- 业务表仍集中在 `app` schema（20 张，含审计表、引导状态、掌握度、答题记录与 AI 设置），迁移登记表放在独立的 `meta` schema，不参与业务计数与权限视图。
-- 当前迁移：`001_add_review_logs`（复习事件流水）、`002_add_annotation_event_id`（批注客户端事件 ID）、`003_add_api_tokens`（采集令牌）、`004_add_message_embeddings`（可选向量）、`005_add_tag_edges`（知识先修关系）、`006_add_token_scopes`（令牌作用域）、`007_add_audit_log`（审计历史与通用触发器）、`008_add_observability`（观测扩展）、`009_add_fsrs_state`（FSRS 状态）、`010_user_onboarding`（新手指南状态）、`011_extend_platforms`（Codex / opencode 来源平台）、`012_enforce_course_owner`（成员级 owner 延迟约束触发器）、`013_add_knowledge_mastery_and_tutor`（会话分类、掌握度与答题记录）、`014_add_ai_settings`、`015_add_groups_and_knowledge_points`（群组共享、课程级知识点、掌握度换键）（部署级 AI 供应商配置）。
+- 业务表仍集中在 `app` schema（28 张，含审计表、引导状态、掌握度、答题记录、AI 设置与课程资料），迁移登记表放在独立的 `meta` schema，不参与业务计数与权限视图。
+- 当前迁移：`001_add_review_logs`（复习事件流水）、`002_add_annotation_event_id`（批注客户端事件 ID）、`003_add_api_tokens`（采集令牌）、`004_add_message_embeddings`（可选向量）、`005_add_tag_edges`（知识先修关系）、`006_add_token_scopes`（令牌作用域）、`007_add_audit_log`（审计历史与通用触发器）、`008_add_observability`（观测扩展）、`009_add_fsrs_state`（FSRS 状态）、`010_user_onboarding`（新手指南状态）、`011_extend_platforms`（Codex / opencode 来源平台）、`012_enforce_course_owner`（成员级 owner 延迟约束触发器）、`013_add_knowledge_mastery_and_tutor`（会话分类、掌握度与答题记录）、`014_add_ai_settings`（部署级 AI 供应商配置）、`015_add_groups_and_knowledge_points`（群组共享、课程级知识点、掌握度换键）、`016_course_materials`（课程教材与已保存问答资料）。

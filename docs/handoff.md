@@ -1,9 +1,9 @@
 # 项目交接：Learning Space（下一个对话先读这里）
 
-> 更新时间：2026-12-02
-> 当前基线：`v0.11.1`（tag `de874ad`；Windows NSIS / macOS DMG 已发布）；27 张表、23 个视图、21 个触发器、83 个索引、464 个 pytest、44/44 验收
+> 更新时间：2026-12-04
+> 当前基线：`v0.11.1`（tag `de874ad`；Windows NSIS / macOS DMG 已发布）；28 张表、23 个视图、21 个触发器、86 个索引、476 个 pytest、44/44 验收
 > 远程：`https://github.com/ycl-berserk/2026Database`
-> 工作区：`main` 与 `origin/main` 同步；v0.6.0 发布群组共享、课程级知识点、两类对话与局域网部署；v0.6.1 修复 Docker 镜像依赖；v0.7.0 增加组内掌握度看板与服务器运营脚本；v0.8.0 做信息架构去重；v0.9.0 增加登录页测试账号入口；0.10.0 桌面端支持本地/服务器双空间；0.10.1 本地空间换成暖色背景；0.11.0 本地空间改为「本地书房」纸面主题，并修复 Service Worker 升级后缓存旧 CSS 的问题；0.11.1 修复出题练习的事务泄漏导致的整站卡死。
+> 工作区：`main` 与 `origin/main` 同步；v0.6.0 发布群组共享、课程级知识点、两类对话与局域网部署；v0.6.1 修复 Docker 镜像依赖；v0.7.0 增加组内掌握度看板与服务器运营脚本；v0.8.0 做信息架构去重；v0.9.0 增加登录页测试账号入口；0.10.0 桌面端支持本地/服务器双空间；0.10.1 本地空间换成暖色背景；0.11.0 本地空间改为「本地书房」纸面主题，并修复 Service Worker 升级后缓存旧 CSS 的问题；0.11.1 修复出题练习的事务泄漏导致的整站卡死。main 已合并 PR #30 / #31（课程资料入库、教材与联网答疑、空资料不出题、离线评分与未打标签筛选），尚未发布新安装包。
 >
 > 给下一个对话的建议顺序：**本文件 → `README.md` 第一节「数据库设计」 → `docs/report.md` → `docs/demo-script.md` → `docs/design.md`**。涉及具体任务时再读对应代码。
 
@@ -30,22 +30,22 @@
 
 | 指标 | 当前值 |
 | --- | --- |
-| 表 | 27 张（15 业务 + `audit_log` + `user_onboarding` + `knowledge_mastery` + `quiz_attempts` + `ai_settings`） |
+| 表 | 28 张（12 张基线 + 16 张迁移新增） |
 | `t2s` 只读视图 | 23 个，均使用 `security_barrier` |
 | 触发器 | 21 个 |
-| 索引 | 83 个 |
+| 索引 | 86 个 |
 | 知识先修边 | 32 条，6 个连通分量 |
-| pytest | 463 个（263 单元 + 200 集成） |
+| pytest | 476 个（265 单元 + 211 集成） |
 | Playwright E2E | 15 个带断言的用例 |
 | `scripts/verify.py` | 44/44 PASS |
 | 演示规模 | 5 门课、30 个会话、420 条消息、66 条批注、59 个标签、5 个导入批次 |
 
-最近一次完整门禁（提交 `6bf030b` 前）：
+最近一次完整门禁（提交 `a993abb`）：
 
 ```bash
 .venv/Scripts/python.exe -m ruff check .        # 全绿
 .venv/Scripts/python.exe -m pyright app         # 0 errors
-.venv/Scripts/python.exe -m pytest -q           # 464 passed
+.venv/Scripts/python.exe -m pytest -q           # 476 passed
 .venv/Scripts/python.exe scripts/verify.py      # 44/44 PASS
 ```
 
@@ -69,13 +69,13 @@ app/
   mcp_server.py           stdio JSON-RPC MCP Server
 sql/
   schema.sql              基线 schema
-  migrations/             001–014 编号迁移
+  migrations/             001–016 编号迁移
   views/                  t2s 权限视图
 scripts/
   init_db.py              初始化演示库与 _test 库
   migrate.py              应用迁移
   seed_demo.py            播种模拟数据
-  verify.py               43 项端到端验收（写入整体回滚）
+  verify.py               44 项端到端验收（写入整体回滚）
   evaluate_retrieval.py   Recall@K / MRR 检索评测
   eval_text2sql.py        Text2SQL 金标准评测
   build_ppt.py            生成 docs/汇报.pptx
@@ -107,7 +107,7 @@ tests/unit|integration|e2e/
 - 批注四类（笔记/疑问/纠错/总结）、复习队列、FSRS 风格四档调度、5 周热力图。
 - 知识先修图：`tag_edges` DAG，递归 CTE 闭包、最短路径、触发器防环、SVG 可视化。
 - 信息架构：一级导航为「今天 / 课程 / 群组 / 会话 / 复习 / 数据库」；**AI 学习已并入课程详情**（`/tutor` 只做跳转到课程页），标签更名为「主题标签」并收进「更多 → 导入与整理」，群组页用一个「共享内容」面板收纳课程/会话/知识点三类共享；会话页用 `kind` 参数区分导入对话 / 理论答疑 / 出题练习（由 `sources.platform` + `conversations.mode` 推导，无新增字段），点击 AI 学习会话统一跳到学习界面。
-- AI 学习（K4）：`conversations.mode` 区分理论 / 出题两类对话；`knowledge_mastery` 保存用户 × 课程 × 知识点的 1–10 分掌握度；`quiz_attempts` 保存题目、参考答案与评分，评分触发器按 0.6×旧分 + 0.4×本次更新掌握度。应用内会话写入同一对 `conversations` / `messages` 基表，来源平台为 `learning_space`；配置向量模型后，上下文同时使用语义召回与词法兜底。上下文只取该课程**已导入**的对话（`platform <> 'learning_space'`），AI 学习会话永远不会成为自己的上下文，避免自引用与反馈循环；新建理论会话时提示实际载入的片段数。
+- AI 学习（K4）：`conversations.mode` 区分理论 / 出题两类对话；`knowledge_mastery` 保存用户 × 课程 × 知识点的 1–10 分掌握度；`quiz_attempts` 保存题目、参考答案与评分，评分触发器按 0.6×旧分 + 0.4×本次更新掌握度。应用内会话写入同一对 `conversations` / `messages` 基表，来源平台为 `learning_space`；配置向量模型后，上下文同时使用语义召回与词法兜底。上下文取该课程**已导入**的对话（`platform <> 'learning_space'`）以及 `course_materials` 中的教材摘录与已保存回答，AI 学习会话永远不会成为自己的上下文，避免自引用与反馈循环；新建理论会话时提示实际载入的片段数。课程没有任何可用资料时不允许开始出题练习，旧占位题也禁止评分。
 - AI 设置（K5）：`/settings/ai` 管理端图形化配置对话模型 / 向量模型；`ai_settings` 单例表保存 Base URL、模型、启用开关与 `pgcrypto` 加密后的 Key；页面只显示末四位掩码，支持测试连接、保存与清除。环境变量仍作为默认值：支持 `LLM_API_KEY`、`DEEPSEEK_API_KEY`、`OPENAI_API_KEY`，数据库 Key 优先。
 - 单会话 Markdown、统计 CSV、本人全量 zip 导出。
 
@@ -120,6 +120,7 @@ tests/unit|integration|e2e/
   2. **Recall@K / MRR 评测**：`data/retrieval_eval.json` 16 条金标准片段；`scripts/evaluate_retrieval.py` 对比词法与混合检索；无 Key 时明确跳过混合路径。当前演示库词法基线 16/16、Recall@10=100%、MRR=1.000。
   3. **内容哈希复用**：SHA-256 规范化正文去重 + 512 条进程内 LRU；回填只处理空向量或模型不一致的消息。代码在 `app/services/embedding_service.py`。
 - 自动标签/摘要建议：有 Key 才显示按钮，结果只回填表单，人工确认后入库。
+- 课程资料与联网补充：课程页可由 owner/editor 按大纲录入教材（书名、书目/版次/页码、摘录），理论答疑页可把某条回答存为课程资料（同一条回答幂等，`source_message_id` 唯一）；答疑检索优先使用导入对话 + 教材摘录 + 已保存问答。开启模型时可手动向 Crossref 查询书目与摘要，只发送当前问题，不发送课程上下文；无模型、检索失败或无结果时明确提示并继续使用本地资料。
 - Text2SQL：sqlglot AST 守卫 → 关键字黑名单 → `EXPLAIN` 预检 → `t2s_reader` 只读执行；有本地规则 mock，30 题金标准评测。
 
 ### 4.4 数据库与运维
@@ -135,6 +136,9 @@ tests/unit|integration|e2e/
 ### 4.5 最近两次关键提交
 | 提交 | 内容 |
 | --- | --- |
+| `a993abb` | 合并 PR #31：教材/大纲资料、回答存为课程资料、Crossref 联网补充（迁移 016） |
+| `1797e41` | 合并 PR #30：空资料不出题、离线反义评分、长回答拒绝猜分、未打标签筛选 |
+| `479254b` | 校内服务器地址更新为 `10.47.242.126:8000` |
 | `a803c13` | 桌面端本地/服务器双空间（0.10.0） |
 | `1cd3f24` | 登录页测试账号入口：`/demo-accounts` 读服务器 CSV，`SHOW_DEMO_ACCOUNTS` 控制 |
 | `59742e6` | 合并测试账号页（v0.9.0） |

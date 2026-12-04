@@ -139,8 +139,8 @@ def build_checks(conn, t2s_conn, report: Report) -> dict:
         )
         _ok(tables == 28, f"app 表数量应为 28，实际 {tables}")
         _ok(views == 23, f"t2s 视图数量应为 23，实际 {views}")
-        return "27 张表（含群组共享与知识点）、23 个权限视图"
-    report.run("schema.tables", "Schema：27 张表与 23 个 t2s 视图", schema_tables)
+        return "28 张表（含群组共享、知识点与课程资料）、23 个权限视图"
+    report.run("schema.tables", "Schema：28 张表与 23 个 t2s 视图", schema_tables)
 
     def schema_constraints():
         constraints = {
