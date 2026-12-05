@@ -1,9 +1,9 @@
 # 项目交接：Learning Space（下一个对话先读这里）
 
 > 更新时间：2026-12-04
-> 当前基线：`v0.12.0`（tag `70e05f1`；Windows NSIS / macOS DMG 已发布）；28 张表、23 个视图、21 个触发器、86 个索引、481 个 pytest、44/44 验收
+> 当前基线：`v0.13.0`（tag `c95c837`；Windows NSIS / macOS DMG 已发布）；28 张表、23 个视图、21 个触发器、86 个索引、481 个 pytest、44/44 验收
 > 远程：`https://github.com/ycl-berserk/2026Database`
-> 工作区：`main` 与 `origin/main` 同步；v0.6.0 发布群组共享、课程级知识点、两类对话与局域网部署；v0.6.1 修复 Docker 镜像依赖；v0.7.0 增加组内掌握度看板与服务器运营脚本；v0.8.0 做信息架构去重；v0.9.0 增加登录页测试账号入口；0.10.0 桌面端支持本地/服务器双空间；0.10.1 本地空间换成暖色背景；0.11.0 本地空间改为「本地书房」纸面主题，并修复 Service Worker 升级后缓存旧 CSS 的问题；0.11.1 修复出题练习的事务泄漏导致的整站卡死。0.12.0 发布课程资料、回答入库与 Crossref 联网答疑，修复空资料出题、离线评分与待整理筛选；网页端已同步部署到 `10.47.242.126:8000`。
+> 工作区：`main` 与 `origin/main` 同步；v0.6.0 发布群组共享、课程级知识点、两类对话与局域网部署；v0.6.1 修复 Docker 镜像依赖；v0.7.0 增加组内掌握度看板与服务器运营脚本；v0.8.0 做信息架构去重；v0.9.0 增加登录页测试账号入口；0.10.0 桌面端支持本地/服务器双空间；0.10.1 本地空间换成暖色背景；0.11.0 本地空间改为「本地书房」纸面主题，并修复 Service Worker 升级后缓存旧 CSS 的问题；0.11.1 修复出题练习的事务泄漏导致的整站卡死。0.12.0 发布课程资料、回答入库与 Crossref 联网答疑，修复空资料出题、离线评分与待整理筛选；网页端已同步部署到 `10.47.242.126:8000`。0.13.0 新增错题本（疑问 / AI 答错 / 低分题 / 不稳的卡按知识点聚合），网页端与桌面端均已发布。
 >
 > 给下一个对话的建议顺序：**本文件 → `README.md` 第一节「数据库设计」 → `docs/report.md` → `docs/demo-script.md` → `docs/design.md`**。涉及具体任务时再读对应代码。
 
@@ -137,6 +137,8 @@ tests/unit|integration|e2e/
 ### 4.5 最近两次关键提交
 | 提交 | 内容 |
 | --- | --- |
+| `c95c837` | 发布 v0.13.0：错题本，Windows/macOS 安装包已上传 |
+| `7122947` | 合并错题本：首页面板、按知识点聚合、弄懂了/出卡/回跳原消息 |
 | `70e05f1` | 发布 v0.12.0：课程资料与联网答疑（迁移 016），Windows/macOS 安装包已上传 |
 | `a993abb` | 合并 PR #31：教材/大纲资料、回答存为课程资料、Crossref 联网补充（迁移 016） |
 | `1797e41` | 合并 PR #30：空资料不出题、离线反义评分、长回答拒绝猜分、未打标签筛选 |
@@ -219,7 +221,7 @@ npm run build
 
 ### 5.5 校内服务器（局域网演示）
 
-- 当前入口：`http://10.47.242.126:8000`（Linux，代码在 `~/learning-space`，SSH 用户 `database`）。
+- 当前入口：`http://10.47.242.126:8000`（Linux，代码在 `~/learning-space`，SSH 用户 `database`）。只在校内网可达；校外需要学校 VPN。
 - 部署与运维全部在 `docs/deployment.md`：compose 覆盖 `deploy/docker-compose.lan.yml`、批量建号 `deploy/create_accounts.py`、备份 `deploy/backup.sh`。
 - **必须带覆盖文件启动**：`docker compose -f docker-compose.yml -f deploy/docker-compose.lan.yml up -d`；
   只用主 compose 会丢失 `/accounts` 挂载和 `SHOW_DEMO_ACCOUNTS`，`/demo-accounts` 变成 404。
