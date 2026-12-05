@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/conversation_actions.html" import delete_conversation %}
 
 {% block title %}{{ course.name }}{% endblock %}
 {% block page_title %}{{ course.name }}{% endblock %}
@@ -243,10 +244,11 @@
     <a class="link" href="/conversations?course_id={{ course.id }}&kind=imported">全部资料 →</a>
   </div>
   {% if imported %}
+    {% set has_delete_actions = imported | selectattr('can_delete') | list %}
     <div class="table-wrap">
       <table class="table table-stack">
         <thead>
-          <tr><th>标题</th><th>来源</th><th>消息</th><th>开始时间</th><th>最近消息</th></tr>
+          <tr><th>标题</th><th>来源</th><th>消息</th><th>开始时间</th><th>最近消息</th>{% if has_delete_actions %}<th>操作</th>{% endif %}</tr>
         </thead>
         <tbody>
           {% for conv in imported %}
@@ -256,6 +258,11 @@
               <td data-label="消息">{{ conv.message_count }}</td>
               <td data-label="开始时间" class="muted">{{ conv.started_at | dt }}</td>
               <td data-label="最近消息" class="muted">{{ conv.last_message_at | dt }}</td>
+              {% if has_delete_actions %}
+                <td class="col-actions">
+                  {% if conv.can_delete %}{{ delete_conversation(conv, csrf_token, compact=true) }}{% endif %}
+                </td>
+              {% endif %}
             </tr>
           {% endfor %}
         </tbody>
@@ -275,13 +282,16 @@
     </div>
     <ul class="record-list">
       {% for item in ai_sessions %}
-        <li>
-          <div class="record-meta">
-            <span class="chip {% if item.mode == 'quiz' %}chip-seal{% else %}chip-warn{% endif %}">{{ dialogue_kind_label(item.platform, item.mode) }}</span>
-            <span>{{ item.message_count }} 条消息</span>
-            <span class="muted">{{ item.last_message_at | dt }}</span>
+        <li class="course-session-row">
+          <div>
+            <div class="record-meta">
+              <span class="chip {% if item.mode == 'quiz' %}chip-seal{% else %}chip-warn{% endif %}">{{ dialogue_kind_label(item.platform, item.mode) }}</span>
+              <span>{{ item.message_count }} 条消息</span>
+              <span class="muted">{{ item.last_message_at | dt }}</span>
+            </div>
+            <a class="record-title" href="/tutor/{{ item.id }}">{{ item.title }}</a>
           </div>
-          <a class="record-title" href="/tutor/{{ item.id }}">{{ item.title }}</a>
+          {% if item.can_delete %}{{ delete_conversation(item, csrf_token, compact=true) }}{% endif %}
         </li>
       {% endfor %}
     </ul>

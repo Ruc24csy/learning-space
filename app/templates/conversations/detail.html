@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/conversation_actions.html" import delete_conversation %}
 
 {% block title %}{{ conversation.title }}{% endblock %}
 {% block page_title %}{{ conversation.title }}{% endblock %}
@@ -14,6 +15,7 @@
     <a class="btn btn-ghost" href="/courses/{{ conversation.course_id }}">所属课程</a>
   {% endif %}
   <a class="btn btn-ghost" href="/conversations{% if conversation.course_id %}?course_id={{ conversation.course_id }}{% endif %}">返回会话列表</a>
+  {% if conversation.owner_id == current_user.id %}{{ delete_conversation(conversation, csrf_token) }}{% endif %}
 {% endblock %}
 
 {% block content %}

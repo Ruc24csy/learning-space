@@ -96,17 +96,18 @@ def course_detail(conn, course_id: int, user: dict) -> dict:
     conversations = conn.execute(
         """
         SELECT v.id, v.title, v.started_at, v.mode, s.platform,
+               s.owner_id = %s AS can_delete,
                count(m.id) AS message_count,
                max(m.created_at) AS last_message_at
           FROM app.conversations v
           JOIN app.sources s ON s.id = v.source_id
           LEFT JOIN app.messages m ON m.conversation_id = v.id
          WHERE v.course_id = %s
-         GROUP BY v.id, v.title, v.started_at, v.mode, s.platform
+         GROUP BY v.id, v.title, v.started_at, v.mode, s.platform, s.owner_id
          ORDER BY coalesce(max(m.created_at), v.started_at) DESC NULLS LAST, v.id DESC
          LIMIT 30
         """,
-        (course_id,),
+        (user["id"], course_id),
     ).fetchall()
     imported = [row for row in conversations if row["platform"] != "learning_space"][:8]
     ai_sessions = [row for row in conversations if row["platform"] == "learning_space"][:6]

@@ -16,20 +16,54 @@ def client(conn):
     app.dependency_overrides.clear()
 
 
-def _login(client: TestClient) -> None:
+def _login(client: TestClient, username: str = "alice") -> None:
     html = client.get("/login").text
     match = re.search(r'name="csrf-token" content="([^"]+)"', html)
     assert match, "登录页缺少 CSRF 令牌"
     response = client.post(
         "/login",
         data={
-            "username": "alice",
+            "username": username,
             "password": "Passw0rd!",
             "csrf_token": match.group(1),
         },
         follow_redirects=False,
     )
     assert response.status_code == 303
+
+
+def test_imported_conversation_delete_requires_ownership_and_csrf(client, conn, base):
+    course_id = base["courses"]["OS"]
+    conversation_id = base["conversations"]["os-1"]
+    detail_url = f"/conversations/{conversation_id}"
+    action = f"{detail_url}/delete"
+
+    # Bob can edit this course, but the imported conversation belongs to Alice.
+    _login(client, "bob")
+    course = client.get(f"/courses/{course_id}")
+    assert course.status_code == 200 and f'href="{detail_url}"' in course.text
+    assert f'action="{action}"' not in course.text
+    assert f'action="{action}"' not in client.get(detail_url).text
+    token = re.search(r'name="csrf-token" content="([^"]+)"', course.text)
+    assert token
+    assert client.post(action, data={"csrf_token": token[1]}).status_code == 404
+
+    _login(client)
+    course = client.get(f"/courses/{course_id}")
+    assert f'action="{action}"' in course.text
+    assert f'action="{action}"' in client.get(detail_url).text
+    assert client.get(action).status_code == 405
+    assert client.post(action).status_code == 403
+    token = re.search(r'name="csrf-token" content="([^"]+)"', course.text)
+    assert token
+    deleted = client.post(action, data={"csrf_token": token[1]}, follow_redirects=False)
+    assert deleted.status_code == 303 and deleted.headers["location"] == f"/courses/{course_id}"
+    assert f'href="{detail_url}"' not in client.get(f"/courses/{course_id}").text
+    assert conn.execute(
+        "SELECT count(*) AS n FROM app.messages WHERE conversation_id = %s",
+        (conversation_id,),
+    ).fetchone()["n"] == 0
+    assert client.post(action, data={"csrf_token": token[1]}).status_code == 404
 
 
 def _markdown_message(conn, conversation_id: int, seq_no: int) -> None:

@@ -1,0 +1,9 @@
+{% macro delete_conversation(item, csrf_token, compact=false) -%}
+  {% set quiz = item.platform == 'learning_space' and item.mode == 'quiz' %}
+  <form method="post" class="inline-form" action="/conversations/{{ item.id }}/delete"
+        data-confirm="确定删除会话「{{ item.title }}」？消息、批注和关联复习项会一并删除。{% if quiz %}本会话的作答记录会删除，已计入的掌握度会保留。{% endif %}此操作不可撤销。">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-danger{% if compact %} btn-sm{% endif %}" type="submit"
+            aria-label="删除会话：{{ item.title }}">{{ '删除' if compact else '删除会话' }}</button>
+  </form>
+{%- endmacro %}
