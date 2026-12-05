@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}错题本{% endblock %}
+{% block page_title %}错题本{% endblock %}
+{% block page_subtitle %}疑问、AI 答错、低分题和不稳的卡，按知识点排在一起{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-ghost" href="/reviews">去复习</a>
+  <a class="btn btn-ghost" href="/conversations">浏览会话</a>
+{% endblock %}
+
+{% block content %}
+<section class="stat-grid">
+  <div class="stat-card">
+    <span class="stat-label">待处理信号</span>
+    <strong class="stat-value">{{ total }}</strong>
+    <small class="muted">分布在 {{ group_count }} 个知识点</small>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">未解决疑问</span>
+    <strong class="stat-value">{{ counts.question }}</strong>
+    <small class="muted">从会话里记下的问题</small>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">AI 答错</span>
+    <strong class="stat-value">{{ counts.correction }}</strong>
+    <small class="muted">你标记过 AI 说错的地方</small>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">低分题 + 不稳的卡</span>
+    <strong class="stat-value">{{ counts.quiz + counts.review }}</strong>
+    <small class="muted">出题 ≤5 分，或复习答错过</small>
+  </div>
+</section>
+
+<div class="sender-tabs">
+  <a class="sender-tab {% if not course_id %}active{% endif %}" href="/error-book">全部课程</a>
+  {% for course in courses %}
+    <a class="sender-tab {% if course_id == course.id %}active{% endif %}"
+       href="/error-book?course_id={{ course.id }}">{{ course.code }}</a>
+  {% endfor %}
+</div>
+
+{% if groups %}
+  <div class="error-book-groups">
+    {% for group in groups %}
+      <section class="panel" id="kp-{{ group.key }}">
+        <div class="panel-head">
+          <div>
+            <h2>{{ group.kp_name or '未关联知识点' }}</h2>
+            <span class="muted">
+              {{ group.course_code or '未分课程' }}{% if group.course_name %} · {{ group.course_name }}{% endif %}
+              · 疑问 {{ group.counts.question }} · AI 错 {{ group.counts.correction }}
+              · 低分 {{ group.counts.quiz }} · 卡 {{ group.counts.review }}
+            </span>
+          </div>
+          <span class="badge badge-warn">{{ group.score }} 分</span>
+        </div>
+
+        <div class="error-book-items">
+          {% for item in group.signals %}
+            <article class="card error-book-item">
+              <header class="error-book-item-head">
+                <span class="chip chip-seal">{{ item.category_label }}</span>
+                {% if item.category == 'quiz' and item.score is not none %}
+                  <span class="badge">{{ item.score }}/10</span>
+                {% endif %}
+                {% if item.category == 'review' and item.due_date %}
+                  <span class="badge {% if item.due_date <= today_date %}badge-warn{% endif %}">
+                    {% if item.due_date <= today_date %}已到期{% else %}下次 {{ item.due_date | date }}{% endif %}
+                  </span>
+                {% endif %}
+                <span class="muted">{{ item.conversation_title }}</span>
+              </header>
+
+              <div class="error-book-title">{{ item.title }}</div>
+              {% if item.snippet %}
+                <blockquote class="quote">
+                  <span class="snippet-role">{{ sender_label(item.sender) }} · #{{ item.seq_no }}</span>
+                  {{ item.snippet }}
+                </blockquote>
+              {% endif %}
+
+              <footer class="error-book-foot">
+                {% if item.category in ('question', 'correction') %}
+                  <form method="post" action="/error-book/annotations/{{ item.source_id }}/resolve" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn btn-sm btn-primary" type="submit">弄懂了</button>
+                  </form>
+                  <form method="post" action="/annotations/{{ item.source_id }}/review" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="back" value="/error-book">
+                    <button class="btn btn-sm" type="submit">出复习卡</button>
+                  </form>
+                {% elif item.category == 'review' %}
+                  <a class="btn btn-sm btn-primary" href="/reviews">去复习</a>
+                {% else %}
+                  <a class="btn btn-sm" href="/tutor/{{ item.conversation_id }}">回看题目</a>
+                {% endif %}
+                <a class="btn btn-ghost btn-sm"
+                   href="/conversations/{{ item.conversation_id }}#m{{ item.seq_no }}">回到原消息</a>
+              </footer>
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+{% else %}
+  <section class="panel">
+    <div class="empty-block">
+      <h2>暂时没有错题</h2>
+      <p class="muted">
+        在会话里记下疑问、标出 AI 答错，或做几道出题练习；答错过的复习卡也会出现在这里。
+      </p>
+      <div class="today-actions">
+        <a class="btn btn-primary" href="/conversations">去读会话</a>
+        <a class="btn btn-ghost" href="/courses">选择课程出题</a>
+      </div>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

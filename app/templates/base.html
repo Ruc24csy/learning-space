@@ -68,6 +68,7 @@
       {% if can_learn %}
         <span class="nav-label">学习主线</span>
         <a class="nav-link {% if active_path == '/dashboard' %}active{% endif %}" href="/dashboard" {% if active_path == '/dashboard' %}aria-current="page"{% endif %}>今天</a>
+        <a class="nav-link {% if active_path.startswith('/error-book') %}active{% endif %}" href="/error-book" {% if active_path.startswith('/error-book') %}aria-current="page"{% endif %}>错题本</a>
         <a class="nav-link {% if active_path.startswith('/courses') %}active{% endif %}" href="/courses" {% if active_path.startswith('/courses') %}aria-current="page"{% endif %}>课程</a>
         <a class="nav-link {% if active_path.startswith('/groups') %}active{% endif %}" href="/groups" {% if active_path.startswith('/groups') %}aria-current="page"{% endif %}>群组</a>
         <a class="nav-link {% if active_path.startswith('/conversations') %}active{% endif %}" href="/conversations" {% if active_path.startswith('/conversations') %}aria-current="page"{% endif %}>会话</a>

@@ -228,6 +228,7 @@ from .routers import (  # noqa: E402
     courses,
     dashboard,
     demo,
+    error_book,
     groups,
     harness,
     imports,
@@ -250,6 +251,7 @@ app.include_router(setup.router)
 app.include_router(api.router)
 app.include_router(mcp.router)
 app.include_router(dashboard.router)
+app.include_router(error_book.router)
 app.include_router(onboarding.router)
 app.include_router(search.router)
 app.include_router(capture.router)

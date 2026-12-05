@@ -1833,3 +1833,11 @@ html.is-desktop.is-macos .sidebar { top: 30px; height: calc(100vh - 30px); }
 .test-status[data-ok="1"] { color: var(--jade); }
 .test-status[data-ok="0"] { color: var(--seal); }
 .plain-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; line-height: 1.7; }
+
+/* 错题本 */
+.error-book-groups { display: grid; gap: 16px; }
+.error-book-items { display: grid; gap: 10px; }
+.error-book-item { padding: 14px 16px; }
+.error-book-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.error-book-title { font-weight: 700; margin: 8px 0; line-height: 1.55; }
+.error-book-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
