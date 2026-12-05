@@ -156,6 +156,31 @@
     </div>
   </section>
 
+  {% if error_book.total %}
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>错题本 <span class="badge badge-warn">{{ error_book.total }} 条待处理</span></h2>
+          <span class="muted">疑问、AI 答错、低分题和不稳的卡，按知识点排优先级</span>
+        </div>
+        <a class="link" href="/error-book">查看全部 →</a>
+      </div>
+      <div class="today-tasks">
+        {% for group in error_book.top %}
+          <a class="today-task" href="/error-book#kp-{{ group.key }}">
+            <strong>{{ group.score }}</strong>
+            <span>{{ group.kp_name or '未关联知识点' }}</span>
+            <small class="muted">
+              {{ group.course_code or '未分课程' }} · 疑问 {{ group.counts.question }}
+              · AI 错 {{ group.counts.correction }} · 低分 {{ group.counts.quiz }}
+              · 卡 {{ group.counts.review }}
+            </small>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
   {% if onboarding.status == 'pending' %}
     <section class="panel onboarding-summary">
       <div class="panel-head">

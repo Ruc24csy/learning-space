@@ -123,6 +123,18 @@ def update_annotation(
         )
 
 
+def resolve_annotation(conn, annotation_id: int, user: dict) -> None:
+    row = _annotation(conn, annotation_id, user["id"])
+    if row["kind"] not in ("question", "correction"):
+        raise ValidationError("只有疑问或 AI 答错可以标记为弄懂了")
+    with conn.transaction():
+        conn.execute(
+            "UPDATE app.annotations SET status = 'resolved' "
+            "WHERE id = %s AND user_id = %s AND status <> 'resolved'",
+            (annotation_id, user["id"]),
+        )
+
+
 def delete_annotation(conn, annotation_id: int, user: dict) -> None:
     _annotation(conn, annotation_id, user["id"])
     with conn.transaction():

@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-04T08:28:02+00:00",
+  "generated_at": "2026-12-05T07:48:15+00:00",
   "database": "learning_space",
   "summary": {
     "total": 44,
     "passed": 44,
     "failed": 0,
-    "duration_ms": 1155
+    "duration_ms": 1048
   },
   "counts": {
     "users": 3,
@@ -18,18 +18,18 @@
     "conversation_tags": 60,
     "annotations": 66,
     "review_items": 39,
-    "review_logs": 81,
+    "review_logs": 76,
     "import_batches": 5,
-    "text2sql_log": 5,
+    "text2sql_log": 0,
     "api_tokens": 0,
     "tag_edges": 32,
     "audit_log": 15,
     "knowledge_mastery": 0,
     "quiz_attempts": 0,
-    "knowledge_points": 64,
-    "conversation_knowledge_points": 65,
-    "study_groups": 10,
-    "group_members": 10,
+    "knowledge_points": 59,
+    "conversation_knowledge_points": 60,
+    "study_groups": 0,
+    "group_members": 0,
     "group_courses": 0,
     "group_conversations": 0,
     "group_knowledge_points": 0
@@ -54,14 +54,14 @@
       "label": "Schema：索引与数据一致性（排序规则变更防护）",
       "status": "PASS",
       "detail": "59 个标签均可通过 tags_owner_name_unique 命中",
-      "elapsed_ms": 18
+      "elapsed_ms": 15
     },
     {
       "key": "data.counts",
       "label": "演示数据规模与来源标注",
       "status": "PASS",
       "detail": "3 用户 / 5 课程 / 30 会话 / 420 消息 / 66 批注 / 39 复习项 / 32 先修关系",
-      "elapsed_ms": 3
+      "elapsed_ms": 2
     },
     {
       "key": "data.import_batches",
@@ -82,14 +82,14 @@
       "label": "认证：演示账号密码哈希与校验",
       "status": "PASS",
       "detail": "PBKDF2 哈希校验通过，错误密码被拒绝",
-      "elapsed_ms": 364
+      "elapsed_ms": 341
     },
     {
       "key": "auth.roles",
       "label": "权限：课程角色 owner/editor/viewer",
       "status": "PASS",
       "detail": "owner/editor/viewer 三种课程角色判定正确",
-      "elapsed_ms": 2
+      "elapsed_ms": 3
     },
     {
       "key": "auth.scope",
@@ -103,21 +103,21 @@
       "label": "权限：越权编辑与读取被拦截",
       "status": "PASS",
       "detail": "viewer / 非成员写操作与读取均被拒绝",
-      "elapsed_ms": 2
+      "elapsed_ms": 1
     },
     {
       "key": "import.preview",
       "label": "导入：重复文件预览与查重分类",
       "status": "PASS",
       "detail": "六个会话全部识别为 duplicate（内容哈希一致）",
-      "elapsed_ms": 10
+      "elapsed_ms": 8
     },
     {
       "key": "import.confirm",
       "label": "导入：确认入库幂等（ON CONFLICT 去重）",
       "status": "PASS",
       "detail": "重复确认新增 0 会话 / 0 消息，跳过 84 条",
-      "elapsed_ms": 22
+      "elapsed_ms": 20
     },
     {
       "key": "import.broken",
@@ -138,35 +138,35 @@
       "label": "检索：中文关键词命中消息并生成片段",
       "status": "PASS",
       "detail": "命中 4 个会话，片段包含关键词",
-      "elapsed_ms": 5
+      "elapsed_ms": 4
     },
     {
       "key": "search.filters",
       "label": "检索：课程 / 标签筛选",
       "status": "PASS",
       "detail": "课程筛选 6 个会话，标签筛选正常",
-      "elapsed_ms": 4
+      "elapsed_ms": 3
     },
     {
       "key": "search.hybrid",
       "label": "搜索：pgvector 混合检索与范围隔离",
       "status": "PASS",
       "detail": "pgvector + HNSW 生效，RRF 命中向量会话，管理员 0 结果",
-      "elapsed_ms": 23
+      "elapsed_ms": 15
     },
     {
       "key": "search.context",
       "label": "阅读：会话上下文、发送者统计与批注内联",
       "status": "PASS",
       "detail": "14 条消息按顺序展示，批注内联返回",
-      "elapsed_ms": 6
+      "elapsed_ms": 4
     },
     {
       "key": "stats.overview",
       "label": "统计：概览、课程、月度与复习聚合",
       "status": "PASS",
       "detail": "概览、5 门课程、8 个月活跃与复习摘要一致",
-      "elapsed_ms": 7
+      "elapsed_ms": 6
     },
     {
       "key": "stats.csv",
@@ -187,13 +187,13 @@
       "label": "批注与复习：创建、入队、算法调度",
       "status": "PASS",
       "detail": "批注 → 复习项 → fsrs 间隔 2/7 天递增，事件幂等落库",
-      "elapsed_ms": 14
+      "elapsed_ms": 11
     },
     {
       "key": "review.activity",
       "label": "复习：事件流水与 5 周热力图",
       "status": "PASS",
-      "detail": "近 5 周 77 次复习事件，35 天连续补齐",
+      "detail": "近 5 周 72 次复习事件，35 天连续补齐",
       "elapsed_ms": 0
     },
     {
@@ -201,14 +201,14 @@
       "label": "Text2SQL：mock 模式查询与结果",
       "status": "PASS",
       "detail": "自然语言→SQL→执行返回 28 条复习项（mock 模式）",
-      "elapsed_ms": 33
+      "elapsed_ms": 25
     },
     {
       "key": "t2s.scope",
       "label": "Text2SQL：t2s 视图按当前用户过滤",
       "status": "PASS",
       "detail": "同一 SQL 下 alice=30 / bob=12 / admin=0，行级过滤生效",
-      "elapsed_ms": 13
+      "elapsed_ms": 9
     },
     {
       "key": "t2s.guard",
@@ -222,14 +222,14 @@
       "label": "Text2SQL：EXPLAIN 预检拦截高成本查询",
       "status": "PASS",
       "detail": "正常查询代价 24.31，高成本笛卡尔积被拒绝",
-      "elapsed_ms": 5
+      "elapsed_ms": 4
     },
     {
       "key": "t2s.eval",
       "label": "Text2SQL：金标准评测集与越权拦截",
       "status": "PASS",
       "detail": "30 题金标准全部合法，mock 准确率 56.7%，越权拦截 12/12",
-      "elapsed_ms": 324
+      "elapsed_ms": 296
     },
     {
       "key": "t2s.audit",
@@ -257,14 +257,14 @@
       "label": "采集令牌：哈希存储、作用域、Bearer 认证、限流与幂等入库",
       "status": "PASS",
       "detail": "哈希存储、作用域、课程映射、重复幂等、60 次/分钟限流与撤销均生效",
-      "elapsed_ms": 20
+      "elapsed_ms": 23
     },
     {
       "key": "search.global",
       "label": "搜索：全局检索与课程范围隔离",
       "status": "PASS",
       "detail": "全局搜索命中本人会话，未泄露他人数据",
-      "elapsed_ms": 17
+      "elapsed_ms": 15
     },
     {
       "key": "inbox.organize",
@@ -278,14 +278,14 @@
       "label": "整理建议：标签幂等写入、摘要更新与越权拦截",
       "status": "PASS",
       "detail": "新标签幂等创建、摘要唯一更新、viewer 越权被拒",
-      "elapsed_ms": 13
+      "elapsed_ms": 15
     },
     {
       "key": "graph.prerequisites",
       "label": "知识先修图：递归闭包、分组与环检测",
       "status": "PASS",
       "detail": "6 个课程分组、32 条边；递归闭包距离正确，环被拒绝",
-      "elapsed_ms": 11
+      "elapsed_ms": 17
     },
     {
       "key": "groups.share",
@@ -298,15 +298,15 @@
       "key": "learning.mastery",
       "label": "AI 学习：两类对话视图与掌握度闭环",
       "status": "PASS",
-      "detail": "出题→评分→掌握度 7/10；app 视图分流正确；t2s 会话视图 alice=30 / 知识点 alice=64 / admin=0",
-      "elapsed_ms": 19
+      "detail": "出题→评分→掌握度 7/10；app 视图分流正确；t2s 会话视图 alice=30 / 知识点 alice=59 / admin=0",
+      "elapsed_ms": 17
     },
     {
       "key": "tx.rollback",
       "label": "事务：异常回滚后计数不变",
       "status": "PASS",
       "detail": "强制回滚后标签数保持 61",
-      "elapsed_ms": 2
+      "elapsed_ms": 1
     },
     {
       "key": "db.app_role",
@@ -320,21 +320,21 @@
       "label": "数据库：RLS 与 security_barrier 视图对比",
       "status": "PASS",
       "detail": "alice/bob 在视图、应用层 WHERE、RLS 下均得到 30/12 行，实验对象已回滚",
-      "elapsed_ms": 42
+      "elapsed_ms": 38
     },
     {
       "key": "db.audit",
       "label": "数据库：审计触发器与只读边界",
       "status": "PASS",
       "detail": "课程更新记录操作者、主键与变更列名；应用角色对审计表只读",
-      "elapsed_ms": 4
+      "elapsed_ms": 3
     },
     {
       "key": "db.observability",
       "label": "数据库：观测指标与 EXPLAIN JSON",
       "status": "PASS",
       "detail": "9 类后端 I/O、12 张表、12 个索引；计划根节点 Seq Scan；慢查询 8 条",
-      "elapsed_ms": 42
+      "elapsed_ms": 24
     },
     {
       "key": "tx.outer_rollback",

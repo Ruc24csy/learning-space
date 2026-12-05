@@ -17,7 +17,7 @@ def _require_student(user: dict) -> None:
 
 def _back(form) -> str:
     value = form_text(form, "back") or ""
-    if value.startswith("/conversations/") and "//" not in value:
+    if value.startswith(("/conversations/", "/error-book")) and "//" not in value:
         return value
     return "/annotations"
 
