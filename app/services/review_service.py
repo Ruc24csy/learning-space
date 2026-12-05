@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
 
 from ..config import settings
 from ..errors import NotFoundError, ValidationError
@@ -39,7 +38,8 @@ def list_reviews(conn, user_id: int, scope: str = "active") -> list[dict]:
     rows = conn.execute(
         f"""
         SELECT ri.id, ri.status, ri.due_date, ri.interval_days, ri.review_count,
-               ri.last_reviewed_at,
+               ri.last_reviewed_at, ri.due_date < current_date AS is_overdue,
+               ri.due_date <= current_date AS is_due,
                a.id AS annotation_id, a.kind, a.content AS annotation_content,
                a.status AS annotation_status,
                u.display_name AS author_name,
@@ -58,10 +58,7 @@ def list_reviews(conn, user_id: int, scope: str = "active") -> list[dict]:
         """,
         (user_id,),
     ).fetchall()
-    today = date.today()
     for row in rows:
-        row["is_overdue"] = row["due_date"] is not None and row["due_date"] < today
-        row["is_due"] = row["due_date"] is not None and row["due_date"] <= today
         row["snippet"] = make_snippet(row["message_content"], None, 140)
     return rows
 
@@ -114,18 +111,6 @@ def _fsrs_state(row: dict) -> fsrs.MemoryState:
     )
 
 
-def _elapsed_days(last_reviewed_at) -> int:
-    if isinstance(last_reviewed_at, str):
-        try:
-            last_reviewed_at = datetime.fromisoformat(last_reviewed_at)
-        except ValueError:
-            return 1
-    if not isinstance(last_reviewed_at, datetime):
-        return 0
-    # 同一天多次复习按 1 天计，避免稳定性因 elapsed=0 而完全不增长。
-    return max(1, (date.today() - last_reviewed_at.date()).days)
-
-
 def _log_event(
     conn,
     *,
@@ -170,7 +155,9 @@ def review_once(
         current = conn.execute(
             """
             SELECT id, status, interval_days, due_date, review_count,
-                   last_reviewed_at, fsrs_stability, fsrs_difficulty, fsrs_lapses
+                   last_reviewed_at, due_date > current_date AS is_early,
+                   current_date - last_reviewed_at::date AS elapsed_days,
+                   fsrs_stability, fsrs_difficulty, fsrs_lapses
               FROM app.review_items
              WHERE id = %s AND user_id = %s
              FOR UPDATE
@@ -182,26 +169,23 @@ def review_once(
         if _existing_event(conn, user_id, event) is not None:
             return {**current, "duplicate": True, "rating": grade, "algorithm": mode}
 
-        if mode == "fsrs":
-            state = _fsrs_state(current) if current["review_count"] > 0 else None
+        early = current["is_early"]
+        state = _fsrs_state(current) if current["review_count"] > 0 else None
+        if early:
+            # 提前评分只替换排期，继续保留已积累的长期记忆状态。
+            initial, interval = fsrs.schedule(None, grade, 0, settings.review_retention)
+            next_state = state or initial
+        elif mode == "fsrs":
             next_state, interval = fsrs.schedule(
                 state,
                 grade,
-                _elapsed_days(current["last_reviewed_at"]),
+                max(0, current["elapsed_days"] or 0),
                 settings.review_retention,
             )
-            values = {
-                "stability": next_state.stability,
-                "difficulty": next_state.difficulty,
-                "lapses": next_state.lapses,
-            }
         else:
             interval = min(int(current["interval_days"]) * 2, 60)
-            values = {
-                "stability": float(interval),
-                "difficulty": float(current["fsrs_difficulty"] or 5.0),
-                "lapses": int(current["fsrs_lapses"] or 0),
-            }
+            memory = _fsrs_state(current)
+            next_state = fsrs.MemoryState(float(interval), memory.difficulty, memory.lapses)
 
         row = conn.execute(
             """
@@ -222,7 +206,9 @@ def review_once(
                 "interval": interval,
                 "id": review_id,
                 "user_id": user_id,
-                **values,
+                "stability": next_state.stability,
+                "difficulty": next_state.difficulty,
+                "lapses": next_state.lapses,
             },
         ).fetchone()
         _log_event(
@@ -237,7 +223,7 @@ def review_once(
             rating=grade,
             algorithm=mode,
         )
-    return {**row, "duplicate": False, "rating": grade, "algorithm": mode}
+    return {**row, "duplicate": False, "rating": grade, "algorithm": mode, "rescheduled_early": early}
 
 
 def mark_mastered(

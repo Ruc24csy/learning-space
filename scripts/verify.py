@@ -584,11 +584,12 @@ def build_checks(conn, t2s_conn, report: Report) -> dict:
         )
         _ok(replay["duplicate"] is True, "离线事件重放未被识别为幂等")
         _ok(replay["review_count"] == first["review_count"], "重放事件重复累加复习次数")
-        second = review_service.review_once(conn, review["id"], alice["id"])
-        expected = 7 if second["algorithm"] == "fsrs" else 4
+        second = review_service.review_once(conn, review["id"], alice["id"], rating="hard")
+        today = conn.execute("SELECT current_date AS today").fetchone()["today"]
         _ok(
-            second["interval_days"] == expected,
-            f"第二次复习间隔应为 {expected} 天，实际 {second['interval_days']}",
+            second["rescheduled_early"] and second["interval_days"] == 1
+            and (second["due_date"] - today).days == 1,
+            "提前评分应按本次间隔，从当天重新排期",
         )
         log_count = _count(
             conn,
@@ -596,7 +597,7 @@ def build_checks(conn, t2s_conn, report: Report) -> dict:
             (review["id"],),
         )
         _ok(log_count == 2, f"复习事件应为 2 条（重放不落库），实际 {log_count}")
-        return f"批注 → 复习项 → {second['algorithm']} 间隔 2/{expected} 天递增，事件幂等落库"
+        return f"批注 → 复习项 → {second['algorithm']} 提前评分从 2 天改为 1 天，事件幂等落库"
     report.run("annotation.lifecycle", "批注与复习：创建、入队、算法调度", annotation_lifecycle)
 
     def review_activity():
