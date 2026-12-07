@@ -94,7 +94,7 @@
 
 - `UNIQUE (user_id, annotation_id)` 允许“多人复习同一批注”，但禁止同一人重复入队。
 - 复习更新用单条 `UPDATE ... RETURNING`，在事务内完成读改写。
-- FSRS 只实现长期调度：同一天多次复习按 1 天间隔计算，避免稳定性因 `elapsed=0` 不增长；`REVIEW_RETENTION` 控制目标保持率。
+- 提前复习按本次评分的基础间隔从当天重新排期，并保留已积累的长期记忆状态。到期当天及逾期复习继续使用选定的调度算法，`REVIEW_RETENTION` 控制 FSRS 目标保持率。
 - 部分索引 `review_items_queue_idx` 只覆盖未掌握项，减少队列扫描。
 
 ## R05 统计与导出

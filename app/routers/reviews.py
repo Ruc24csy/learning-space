@@ -63,9 +63,10 @@ async def review_done(
         add_flash(request, "这次复习已经记录过，没有重复累加", "info")
     else:
         label = review_service.RATING_LABELS.get(row["rating"], row["rating"])
+        result = "已重新排期" if row["rescheduled_early"] else "已记录"
         add_flash(
             request,
-            f"已记录「{label}」，下次到期 {row['due_date']}（间隔 {row['interval_days']} 天）",
+            f"{result}「{label}」，下次到期 {row['due_date']}（间隔 {row['interval_days']} 天）",
             "success",
         )
     return RedirectResponse(_back(form_text(form, "scope") or ""), status_code=303)

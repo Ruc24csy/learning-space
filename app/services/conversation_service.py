@@ -4,6 +4,7 @@ import base64
 import json
 from datetime import date, datetime, timedelta
 
+from ..audit import set_actor
 from ..config import settings
 from ..errors import NotFoundError, PermissionDenied, ValidationError
 from ..permissions import get_course_role
@@ -544,6 +545,23 @@ def get_conversation(conn, conversation_id: int, user: dict) -> dict:
     if row is None:
         raise NotFoundError("会话不存在，或你没有访问权限")
     return row
+
+
+def delete_conversation(conn, conversation_id: int, user_id: int) -> int | None:
+    with conn.transaction():
+        set_actor(conn, user_id)
+        deleted = conn.execute(
+            """
+            DELETE FROM app.conversations c
+            USING app.sources s
+            WHERE c.id = %s AND s.id = c.source_id AND s.owner_id = %s
+            RETURNING c.course_id
+            """,
+            (conversation_id, user_id),
+        ).fetchone()
+        if deleted is None:
+            raise NotFoundError("会话不存在，或不属于当前账号")
+        return deleted["course_id"]
 
 
 def can_edit_conversation(conn, conversation: dict, user: dict) -> bool:

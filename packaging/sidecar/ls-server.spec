@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 ROOT = Path(SPECPATH).resolve().parent.parent
 hiddenimports = (
@@ -22,7 +22,7 @@ datas = [
     (str(ROOT / "app" / "templates"), "app/templates"),
     (str(ROOT / "app" / "static"), "app/static"),
     (str(ROOT / "sql"), "sql"),
-]
+] + collect_data_files("latex2mathml", includes=["unimathsymbols.txt"])
 
 a = Analysis(
     [str(Path(SPECPATH) / "entry.py")],

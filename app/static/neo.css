@@ -649,6 +649,7 @@ input:focus, select:focus, textarea:focus {
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
 .md p { margin: 0 0 10px; }
+.math-display { display: block; max-width: 100%; overflow-x: auto; margin: 8px 0; }
 .md h1, .md h2, .md h3, .md h4 {
   margin: 16px 0 8px;
   line-height: 1.35;

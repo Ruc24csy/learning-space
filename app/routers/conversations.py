@@ -8,6 +8,7 @@ from fastapi.responses import RedirectResponse
 
 from ..auth import require_learner, require_user, verify_csrf
 from ..db import get_conn
+from ..permissions import can_read_course
 from ..services import (
     ai_service,
     conversation_service,
@@ -129,6 +130,21 @@ def conversation_detail(
         ),
         my_groups=group_service.my_groups(conn, user["id"]),
     )
+
+
+@router.post("/{conversation_id}/delete")
+async def conversation_delete(
+    conversation_id: int, request: Request, user=Depends(require_user), conn=Depends(get_conn)
+):
+    _require_student(user)
+    form = await request.form()
+    verify_csrf(request, form_text(form, "csrf_token"))
+    course_id = conversation_service.delete_conversation(conn, conversation_id, user["id"])
+    add_flash(request, "会话已删除", "success")
+    destination = "/conversations"
+    if course_id is not None and can_read_course(conn, course_id, user["id"]):
+        destination = f"/courses/{course_id}"
+    return RedirectResponse(destination, status_code=303)
 
 
 @router.post("/{conversation_id}/organize")

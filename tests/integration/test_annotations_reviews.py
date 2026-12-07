@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 
 from app.errors import NotFoundError, PermissionDenied, ValidationError
-from app.services import annotation_service, review_service
+from app.services import annotation_service, fsrs, review_service
 
 
 def _student(user_id: int) -> dict:
@@ -125,9 +125,16 @@ def test_review_schedule_follows_fsrs_and_resets(conn, base):
     assert first["algorithm"] == "fsrs"
     assert review_service.summary(conn, alice_id)["reviewing"] == 1
 
+    conn.execute(
+        "UPDATE app.review_items SET due_date = due_date - 2, "
+        "last_reviewed_at = last_reviewed_at - interval '2 days' WHERE id = %s",
+        (review_id,),
+    )
+    expected = fsrs.schedule(fsrs.initial_state("good"), "good", 2)[1]
     second = review_service.review_once(conn, review_id, alice_id)
-    assert second["interval_days"] == 7
-    assert second["due_date"] == date.today() + timedelta(days=7)
+    assert second["rescheduled_early"] is False
+    assert second["interval_days"] == expected
+    assert second["due_date"] == first["due_date"] - timedelta(days=2) + timedelta(days=expected)
 
     review_service.mark_mastered(conn, review_id, alice_id)
     summary = review_service.summary(conn, alice_id)
@@ -153,6 +160,42 @@ def test_review_schedule_follows_fsrs_and_resets(conn, base):
 
     review_service.delete_review(conn, review_id, alice_id)
     assert review_service.summary(conn, alice_id)["total"] == 0
+
+
+@pytest.mark.parametrize(
+    ("algorithm", "days_later"), [("fsrs", 0), ("fsrs", 3), ("simple", 0), ("simple", 1)]
+)
+def test_early_review_replaces_schedule_from_today(conn, base, algorithm, days_later):
+    alice_id = base["users"]["alice"]
+    review_id = conn.execute(
+        "SELECT id FROM app.review_items WHERE user_id = %s", (alice_id,)
+    ).fetchone()["id"]
+    first = review_service.review_once(conn, review_id, alice_id, rating="easy", algorithm=algorithm)
+    today = conn.execute("SELECT current_date AS today").fetchone()["today"]
+    conn.execute(
+        "UPDATE app.review_items SET due_date = due_date - %s, "
+        "last_reviewed_at = last_reviewed_at - make_interval(days => %s) WHERE id = %s",
+        (days_later, days_later, review_id),
+    )
+    assert first["due_date"] - timedelta(days=days_later) > today
+
+    event = str(uuid4())
+    second = review_service.review_once(
+        conn, review_id, alice_id, event_id=event, rating="hard", algorithm=algorithm
+    )
+    assert second["rescheduled_early"] is True
+    assert second["interval_days"] == 1
+    assert second["due_date"] == today + timedelta(days=1)
+    assert second["review_count"] == 2
+    for key in ("fsrs_stability", "fsrs_difficulty", "fsrs_lapses"):
+        assert second[key] == first[key]
+    assert review_service.review_once(
+        conn, review_id, alice_id, event_id=event, rating="hard", algorithm=algorithm
+    )["duplicate"]
+    assert conn.execute(
+        "SELECT rating, interval_days, due_date FROM app.review_logs WHERE event_id = %s",
+        (event,),
+    ).fetchone() == {"rating": "hard", "interval_days": 1, "due_date": second["due_date"]}
 
 
 def test_fsrs_ratings_and_simple_fallback(conn, base):
@@ -210,6 +253,9 @@ def test_fsrs_ratings_and_simple_fallback(conn, base):
     ).fetchone()["id"]
     first = review_service.review_once(
         conn, simple_id, alice["id"], algorithm="simple"
+    )
+    conn.execute(
+        "UPDATE app.review_items SET due_date = due_date - 2 WHERE id = %s", (simple_id,)
     )
     second = review_service.review_once(
         conn, simple_id, alice["id"], algorithm="simple"

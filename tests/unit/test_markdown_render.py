@@ -72,3 +72,32 @@ def test_highlight_escapes_keyword_before_matching():
     html = str(render_markdown_highlighted("使用 a < b 比较", "<"))
     assert "&lt;" in html
     assert "<mark>&lt;</mark>" in html
+
+
+def test_renders_imported_latex_inline_and_aligned_display():
+    text = (
+        "补码 " + r"\(\overline B\)" + "\n"
+        + "\\[\n" + r"\begin{aligned} B+\overline B &= 1 \\ B\overline B &= 0 \end{aligned}"
+        + "\n\\]\n" + "结论"
+    )
+    html = str(render_markdown_highlighted(text, "B"))
+    assert 'display="inline"' in html and "<mover" in html
+    assert 'display="block"' in html and html.count("<mtr") == 2
+    assert "<mi><mark>" not in html and "<mi>B</mi>" in html
+    assert "<p>结论</p>" in html
+
+
+def test_latex_in_code_stays_literal():
+    html = str(render_markdown(r"代码：`\(\overline B\)`"))
+    assert "<math" not in html and r"\(\overline B\)" in html
+
+
+def test_invalid_latex_remains_readable():
+    html = str(render_markdown(r"错误 \(\frac\) 后续正文"))
+    assert r"\(\frac\)" in html and "后续正文" in html
+
+
+def test_latex_text_cannot_insert_html():
+    html = str(render_markdown(r"\(\text{<img src=x onerror=alert(1)>}\)"))
+    assert "<img" not in html
+    assert "&lt;img" in html

@@ -285,6 +285,44 @@ def test_quiz_answer_updates_mastery_and_creates_next_question(conn, base, tutor
         )
 
 
+@pytest.mark.parametrize("mode", ["theory", "quiz"])
+def test_delete_ai_session_from_course(client, conn, base, tutor_off, mode):
+    alice = _student(base, "alice")
+    course_id = base["courses"]["DB"]
+    conversation_id = asyncio.run(
+        tutor_service.create_session(
+            conn, alice, course_id=course_id, session_mode=mode,
+            knowledge_point_id=base["knowledge_point"] if mode == "quiz" else None,
+        )
+    )
+    if mode == "quiz":
+        pending = tutor_service.session_detail(conn, alice, conversation_id)["pending"]
+        assert pending is not None
+        asyncio.run(tutor_service.answer_question(conn, alice, pending["id"], "事务的四个特性是 ACID。"))
+    before = tutor_service.course_mastery(conn, alice["id"], course_id)
+
+    _login(client)
+    course = client.get(f"/courses/{course_id}")
+    action = f"/conversations/{conversation_id}/delete"
+    session_url = f"/tutor/{conversation_id}"
+    assert f'action="{action}"' in course.text
+    session = client.get(session_url)
+    assert f'action="{action}"' in session.text
+    if mode == "quiz":
+        assert "已计入的掌握度会保留" in session.text
+    token = re.search(r'name="csrf-token" content="([^"]+)"', course.text)
+    assert token
+    deleted = client.post(action, data={"csrf_token": token[1]}, follow_redirects=False)
+    assert deleted.status_code == 303 and deleted.headers["location"] == f"/courses/{course_id}"
+    assert client.get(session_url).status_code == 404
+    assert f'href="{session_url}"' not in client.get(f"/courses/{course_id}").text
+    assert conn.execute(
+        "SELECT count(*) AS n FROM app.quiz_attempts WHERE conversation_id = %s",
+        (conversation_id,),
+    ).fetchone()["n"] == 0
+    assert tutor_service.course_mastery(conn, alice["id"], course_id) == before
+
+
 def test_viewer_can_practice_shared_course(conn, base, tutor_off):
     bob = _student(base, "bob")
     conversation_id = asyncio.run(

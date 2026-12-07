@@ -82,7 +82,7 @@
           <span class="muted">批注作者 {{ row.author_name }}</span>
 
           {% if row.status != 'mastered' %}
-            <span class="muted">这次记得：</span>
+            <span class="muted">{{ '这次记得：' if row.is_due else '提前复习 · 重新排期：' }}</span>
             {% for rating, label in [('again', '重来'), ('hard', '困难'), ('good', '良好'), ('easy', '容易')] %}
               <form method="post" action="/reviews/{{ row.id }}/done" class="inline-form"
                     data-review-id="{{ row.id }}" data-review-action="done">
