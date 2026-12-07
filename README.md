@@ -31,6 +31,7 @@ A lot of learning now happens inside chat logs, but those logs are ephemeral: ha
 - **Agent interface** — read-only MCP stdio server; an explicit `annotate` scope is required for writes.
 - **Desktop** — Tauri v2 app with local/server spaces and Windows NSIS / macOS DMG builds.
 - **Groups** — share courses, conversations, or knowledge points with `read` / `comment` scopes; group mastery view suppresses small samples.
+- **Manage** — delete course conversations, render LaTeX in messages, and reschedule early reviews without duplicating the queue.
 
 ## Architecture
 
@@ -106,7 +107,7 @@ Demo accounts (seeded only for local demos; change them before any deployment):
 ## Testing and evaluation
 
 ```bash
-# 481 pytest tests (265 unit + 216 integration)
+# 492 pytest tests (unit + integration)
 uv run pytest
 
 # 44/44 database acceptance checks
