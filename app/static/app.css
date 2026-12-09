@@ -1412,7 +1412,8 @@ mark { background: #f7e3a8; color: inherit; padding: 0 1px; border-radius: 2px; 
 .graph-hint { font-size: 12px; margin-top: 8px; }
 .graph-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  /* 列宽上限 320px，但容器更窄时（如 320px 视口）退到 100%，避免撑破页面。 */
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 14px;
   margin-top: 14px;
 }
