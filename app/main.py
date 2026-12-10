@@ -234,6 +234,7 @@ from .routers import (  # noqa: E402
     imports,
     knowledge_points,
     mcp,
+    nebula,
     onboarding,
     reviews,
     search,
@@ -258,6 +259,7 @@ app.include_router(capture.router)
 app.include_router(courses.router)
 app.include_router(conversations.router)
 app.include_router(knowledge_points.router)
+app.include_router(nebula.router)
 app.include_router(groups.router)
 app.include_router(tags.router)
 app.include_router(imports.router)
