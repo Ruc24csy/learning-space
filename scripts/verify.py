@@ -1206,10 +1206,15 @@ def build_checks(conn, t2s_conn, report: Report) -> dict:
             SELECT kp.id, kp.name
               FROM app.knowledge_points kp
              WHERE kp.course_id = %s
+               -- 演示数据给 alice 预置了部分掌握度；挑一个还没评估过的，断言才是首次作答
+               AND NOT EXISTS (
+                   SELECT 1 FROM app.knowledge_mastery km
+                    WHERE km.knowledge_point_id = kp.id AND km.user_id = %s
+               )
              ORDER BY kp.id
              LIMIT 1
             """,
-            (course["id"],),
+            (course["id"], alice["id"]),
         ).fetchone()
         _ok(tag is not None, "DB 课程没有可用于出题的知识点")
 
