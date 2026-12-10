@@ -220,6 +220,26 @@ test("手机端布局无横向溢出且注册 manifest", async ({ browser }) => 
   await context.close();
 });
 
+test("320px 视口下知识先修图不横向溢出", async ({ browser }) => {
+  // 先修图卡片曾经用固定 320px 最小列宽，窄屏时把整页撑宽。
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 720 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  const errors = trackErrors(page);
+  await login(page, "alice");
+  await page.goto("/tags/graph");
+  await expect(page.locator(".graph-grid")).toHaveCount(1);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 async function offlineDraftCount(page) {
   return page.evaluate(
     () =>

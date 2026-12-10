@@ -11,6 +11,7 @@ import psycopg
 from ..config import settings
 from ..errors import ConflictError, NotFoundError, SuggestError, ValidationError
 from ..permissions import get_course_role
+from ..text import clean_query
 from . import ai_settings_service, embedding_service, material_service
 
 logger = logging.getLogger("learning_space")
@@ -256,7 +257,8 @@ def build_context(
     knowledge_point_id: int | None = None,
     query: str | None = None,
 ) -> dict:
-    pattern = _like(query.strip()[:100]) if query and query.strip() else None
+    text = clean_query(query)
+    pattern = _like(text) if text else None
     rows = _context_rows(conn, user_id, course_id, knowledge_point_id, pattern)
     if pattern and not rows:
         rows = _context_rows(conn, user_id, course_id, knowledge_point_id, None)

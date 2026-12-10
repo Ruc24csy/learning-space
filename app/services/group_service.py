@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from ..errors import ConflictError, NotFoundError, PermissionDenied, ValidationError
 from ..permissions import can_access_conversation, get_course_role
+from ..text import clean_query
 
 MAX_NAME = 60
 MAX_DESCRIPTION = 500
@@ -189,7 +190,7 @@ def delete_group(conn, user: dict, group_id: int) -> None:
 
 def search_accounts(conn, user: dict, group_id: int, query: str) -> list[dict]:
     require_leader(conn, group_id, user["id"])
-    text = (query or "").strip()[:50]
+    text = clean_query(query, limit=50)
     if len(text) < 1:
         return []
     escaped = (
