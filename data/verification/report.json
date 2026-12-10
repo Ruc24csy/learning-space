@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-10T01:26:30+00:00",
+  "generated_at": "2026-12-10T01:42:44+00:00",
   "database": "learning_space",
   "summary": {
     "total": 44,
     "passed": 44,
     "failed": 0,
-    "duration_ms": 1273
+    "duration_ms": 1274
   },
   "counts": {
     "users": 3,
@@ -82,7 +82,7 @@
       "label": "认证：演示账号密码哈希与校验",
       "status": "PASS",
       "detail": "PBKDF2 哈希校验通过，错误密码被拒绝",
-      "elapsed_ms": 326
+      "elapsed_ms": 327
     },
     {
       "key": "auth.roles",
@@ -145,14 +145,14 @@
       "label": "检索：课程 / 标签筛选",
       "status": "PASS",
       "detail": "课程筛选 6 个会话，标签筛选正常",
-      "elapsed_ms": 6
+      "elapsed_ms": 5
     },
     {
       "key": "search.hybrid",
       "label": "搜索：pgvector 混合检索与范围隔离",
       "status": "PASS",
       "detail": "pgvector + HNSW 生效，RRF 命中向量会话，管理员 0 结果",
-      "elapsed_ms": 35
+      "elapsed_ms": 29
     },
     {
       "key": "search.context",
@@ -229,7 +229,7 @@
       "label": "Text2SQL：金标准评测集与越权拦截",
       "status": "PASS",
       "detail": "30 题金标准全部合法，mock 准确率 56.7%，越权拦截 12/12",
-      "elapsed_ms": 345
+      "elapsed_ms": 348
     },
     {
       "key": "t2s.audit",
@@ -257,14 +257,14 @@
       "label": "采集令牌：哈希存储、作用域、Bearer 认证、限流与幂等入库",
       "status": "PASS",
       "detail": "哈希存储、作用域、课程映射、重复幂等、60 次/分钟限流与撤销均生效",
-      "elapsed_ms": 19
+      "elapsed_ms": 18
     },
     {
       "key": "search.global",
       "label": "搜索：全局检索与课程范围隔离",
       "status": "PASS",
       "detail": "全局搜索命中本人会话，未泄露他人数据",
-      "elapsed_ms": 26
+      "elapsed_ms": 29
     },
     {
       "key": "inbox.organize",
@@ -285,7 +285,7 @@
       "label": "知识先修图：递归闭包、分组与环检测",
       "status": "PASS",
       "detail": "6 个课程分组、32 条边；递归闭包距离正确，环被拒绝",
-      "elapsed_ms": 13
+      "elapsed_ms": 14
     },
     {
       "key": "groups.share",
@@ -299,7 +299,7 @@
       "label": "AI 学习：两类对话视图与掌握度闭环",
       "status": "PASS",
       "detail": "出题→评分→掌握度 7/10；app 视图分流正确；t2s 会话视图 alice=30 / 知识点 alice=59 / admin=0",
-      "elapsed_ms": 38
+      "elapsed_ms": 37
     },
     {
       "key": "tx.rollback",
@@ -320,7 +320,7 @@
       "label": "数据库：RLS 与 security_barrier 视图对比",
       "status": "PASS",
       "detail": "alice/bob 在视图、应用层 WHERE、RLS 下均得到 30/12 行，实验对象已回滚",
-      "elapsed_ms": 64
+      "elapsed_ms": 63
     },
     {
       "key": "db.audit",
@@ -334,7 +334,7 @@
       "label": "数据库：观测指标与 EXPLAIN JSON",
       "status": "PASS",
       "detail": "10 类后端 I/O、12 张表、12 个索引；计划根节点 Seq Scan；慢查询 8 条",
-      "elapsed_ms": 106
+      "elapsed_ms": 103
     },
     {
       "key": "tx.outer_rollback",
