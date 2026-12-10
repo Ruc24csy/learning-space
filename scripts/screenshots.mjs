@@ -267,6 +267,7 @@ async function groupPass(browser) {
   const REPLY_TEXT = "我在「并发控制」上的两题都错了，明天整理成卡片。";
   const AI_TITLE = "期末复习答疑";
   const AI_QUESTION = "按群组共享的内容，这次复习的重点是什么？请说明理由。";
+  const AI_QUESTION_MEMBER = "补充一个：事务隔离级别这块，群里的资料里有相关讨论吗？";
 
   const { context: aliceCtx, page: alice } = await login(browser, "alice");
   await alice.goto(`${BASE}/groups`, { waitUntil: "networkidle" });
@@ -350,9 +351,10 @@ async function groupPass(browser) {
   }
 
   await shot(alice, "30-group-detail.png");
+  await alice.goto(aiUrl, { waitUntil: "networkidle" });
   await shot(alice, "31-group-ai.png");
 
-  // 组员视角：讨论面板与群内 AI 问答
+  // 组员视角：讨论面板里能看到组长的帖和自己的回复
   await bob.goto(`${groupUrl}#discussion`, { waitUntil: "networkidle" });
   await settle(bob);
   await bob.locator("#discussion").screenshot({
@@ -360,7 +362,18 @@ async function groupPass(browser) {
     animations: "disabled",
   });
   console.log("  ✓ 32-group-discussion-member.png");
+
+  // 组员在自己的 AI 会话里追加提问：同一个会话里两条提问 + 两条回答，
+  // 证明问答对整个群组可见，而不是各问各的。
   await bob.goto(aiUrl, { waitUntil: "networkidle" });
+  const bobAsked = await bob.locator(".chat-log").innerText().catch(() => "");
+  if (!bobAsked.includes(AI_QUESTION_MEMBER)) {
+    await bob.fill('form[action$="/message"] textarea[name="content"]', AI_QUESTION_MEMBER);
+    await Promise.all([
+      bob.waitForURL(/\/groups\/\d+\/ai\/\d+/),
+      bob.click('form[action$="/message"] button[type="submit"]'),
+    ]);
+  }
   await shot(bob, "33-group-ai-member.png");
   await bobCtx.close();
   await aliceCtx.close();

@@ -769,9 +769,11 @@ Markdown 导入仍需走网站上传页，因为 CLI 只发送统一 JSON，避�
 
 群内 AI 的会话对整个群组可见：任何组员都能开一个新会话、在里面提问，回答也留在同一个会话里供全组回看。拼上下文时只取“这个群组已共享的内容”——共享会话的消息、共享课程带出的会话、共享课程资料与共享知识点，先用 `app.can_read_conversation` / `app.can_read_course` 过滤，再截断到 6000 字符、10 条片段。调用沿用部署级 AI 设置；未配置云端模型时走离线规则回答，页面标注当前模式。
 
-![群内 AI 会话列表](screenshots/31-group-ai.png)
+![组长视角的群内 AI 问答](screenshots/31-group-ai.png)
 
-![组员看到的群内 AI 问答](screenshots/33-group-ai-member.png)
+同一个会话里组员也能接着提问，问答对整个群组可见：
+
+![组员在同一会话里提问](screenshots/33-group-ai-member.png)
 
 非成员（含管理员）访问群组页会得到 403 说明页，直接请求讨论或 AI 路由同样被拒：
 
