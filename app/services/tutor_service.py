@@ -377,6 +377,17 @@ async def _chat(
         return response.json()["choices"][0]["message"]["content"]
 
 
+async def chat_completion(
+    config: ai_settings_service.AIConfig,
+    messages: list[dict],
+    *,
+    json_mode: bool = False,
+    temperature: float = 0.3,
+) -> str:
+    """给群内 AI 之类需要直接对话的调用方复用同一套 OpenAI 兼容通路。"""
+    return await _chat(config, messages, json_mode=json_mode, temperature=temperature)
+
+
 def _json_object(raw: str) -> dict:
     text = (raw or "").strip()
     if text.startswith("```"):
